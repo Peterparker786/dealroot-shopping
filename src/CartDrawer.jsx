@@ -193,8 +193,8 @@ function CartDrawer({
                   className={`cart-cashback-nudge${subtotal >= 500 ? " unlocked" : ""}`}
                 >
                   {subtotal >= 500
-                    ? "🎉 10% cashback unlocked — delivery ke baad wallet me milega."
-                    : `Add ₹${500 - subtotal} more to get 10% cashback on your order.`}
+                    ? "🎉 5% cashback unlocked — added to your wallet after delivery."
+                    : `Add ₹${500 - subtotal} more to get 5% cashback on your order.`}
                 </div>
               )}
 

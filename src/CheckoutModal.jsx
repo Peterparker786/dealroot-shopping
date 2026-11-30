@@ -350,11 +350,11 @@ useEffect(() => {
 // cashback once the order is delivered (see the coupon-cashback-row below).
 const couponDiscount = discountAmount;
 
-// Orders of ₹500+ earn 10% cashback automatically, with no coupon needed.
+// Orders of ₹500+ earn 5% cashback automatically, with no coupon needed.
 // Coupon orders show their own cashback instead (the backend credits one or
 // the other, never both).
 const AUTO_CASHBACK_MIN = 500;
-const AUTO_CASHBACK_PERCENT = 10;
+const AUTO_CASHBACK_PERCENT = 5;
 const autoCashback =
   !appliedCoupon && orderSubtotal >= AUTO_CASHBACK_MIN
     ? Math.round((orderSubtotal * AUTO_CASHBACK_PERCENT) / 100)
@@ -1447,7 +1447,7 @@ const razorpayCheckout = new window.Razorpay({
 
             {autoCashback > 0 && (
               <div className="checkout-item coupon-discount-row">
-                <span>🎉 10% cashback (after delivery)</span>
+                <span>🎉 5% cashback (after delivery)</span>
                 <b>+₹{autoCashback}</b>
               </div>
             )}
