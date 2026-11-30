@@ -234,6 +234,19 @@ export default function Home({
             </div>
             <b>Shop now</b>
           </button>
+
+          <Link
+            to="/wallet-redeem"
+            className="price-deal-banner deal-wallet"
+          >
+            <span>Pay from wallet</span>
+            <strong>₹</strong>
+            <div>
+              <h3>Wallet Redeem</h3>
+              <p>Use your wallet balance on these products</p>
+            </div>
+            <b>Shop now</b>
+          </Link>
         </div>
       </section>
 

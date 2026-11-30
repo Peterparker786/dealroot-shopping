@@ -115,6 +115,9 @@ const Contact = lazyWithRetry(() => import("./pages/Contact"));
 const BecomeSeller = lazyWithRetry(() => import("./pages/BecomeSeller"));
 const About = lazyWithRetry(() => import("./pages/About"));
 const Brands = lazyWithRetry(() => import("./pages/Brands"));
+const WalletRedeemProducts = lazyWithRetry(() =>
+  import("./pages/WalletRedeemProducts")
+);
 const PrivacyPolicy = lazyWithRetry(() => import("./pages/PrivacyPolicy"));
 const Terms = lazyWithRetry(() => import("./pages/Terms"));
 const ShippingPolicy = lazyWithRetry(() => import("./pages/ShippingPolicy"));
@@ -1135,6 +1138,18 @@ function App() {
   <Route path="/become-a-seller" element={<BecomeSeller />} />
   <Route path="/about" element={<About />} />
   <Route path="/brands" element={<Brands />} />
+  <Route
+    path="/wallet-redeem"
+    element={
+      <WalletRedeemProducts
+        apiUrl={API_URL}
+        addToCart={addToCart}
+        toggleWishlist={toggleWishlist}
+        wishlist={wishlist}
+        fallbackImage={fallbackImage}
+      />
+    }
+  />
   <Route path="/track-order" element={<Navigate to="/account" replace />} />
   <Route
     path="/account"
