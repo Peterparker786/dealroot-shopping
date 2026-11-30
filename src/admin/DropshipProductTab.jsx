@@ -41,7 +41,6 @@ const platformForUrl = (url) => {
   return "";
 };
 
-const round2 = (amount) => Math.round((Number(amount) + Number.EPSILON) * 100) / 100;
 
 const emptyForm = {
   title: "",
@@ -154,7 +153,9 @@ function DropshipProductTab({ apiUrl, token, request, showToast, categories }) {
 
     if (base <= 0 || !Number.isFinite(margin) || margin < 0) return 0;
 
-    return round2(
+    // Whole rupees only, matching the backend calculation — shoppers never
+    // see a .0 / .99 style selling price.
+    return Math.round(
       marginType === "flat" ? base + margin : base + (base * margin) / 100
     );
   }, [sourcePrice, marginType, marginValue]);
