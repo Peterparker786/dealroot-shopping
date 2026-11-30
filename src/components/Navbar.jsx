@@ -481,7 +481,6 @@ export default function Navbar({
             </button>
           )}
 
-          {user && (
           <button
             type="button"
             className="header-action-btn"
@@ -503,6 +502,7 @@ export default function Navbar({
             <span className="h-label">Cart</span>
           </button>
 
+          {user && (
           <button
             type="button"
             className="header-action-btn"
