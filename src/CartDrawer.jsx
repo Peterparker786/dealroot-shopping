@@ -7,11 +7,22 @@ function CartDrawer({
   setCart,
   showToast,
   onCheckout,
+  deliveryFee = 0,
+  freeDeliveryThreshold = 999,
 }) {
   const subtotal = cart.reduce(
     (total, item) => total + item.price * item.quantity,
     0
   );
+  const threshold = Number(freeDeliveryThreshold) || 999;
+  const delivery = Number(deliveryFee) || 0;
+  const freeDeliveryUnlocked = subtotal > 0 && delivery === 0;
+  const remainingForFreeDelivery = Math.max(0, threshold - subtotal);
+  const freeDeliveryProgress = Math.min(
+    100,
+    Math.round((subtotal / threshold) * 100)
+  );
+  const cartTotal = subtotal + delivery;
 
   // Free-gift selection now happens at checkout only (CheckoutModal.jsx) —
   // this drawer just shows the picked gift as a line item, if any.
@@ -165,14 +176,16 @@ function CartDrawer({
               </div>
               <div>
   <span>Delivery</span>
-  <b>Calculated at checkout</b>
+  <b className={delivery === 0 ? "cart-free-delivery" : undefined}>
+    {subtotal === 0 ? "—" : delivery === 0 ? "FREE" : `₹${delivery}`}
+  </b>
 </div>
 
 <div className="cart-total">
 
   <span>Total ({cart.length} Items)</span>
 
-  <strong>₹{subtotal}</strong>
+  <strong>₹{cartTotal}</strong>
 
 </div>
               {subtotal > 0 && (
@@ -182,6 +195,29 @@ function CartDrawer({
                   {subtotal >= 500
                     ? "🎉 10% cashback unlocked — delivery ke baad wallet me milega."
                     : `Add ₹${500 - subtotal} more to get 10% cashback on your order.`}
+                </div>
+              )}
+
+              {subtotal > 0 && (
+                <div
+                  className={`free-delivery-nudge${freeDeliveryUnlocked ? " unlocked" : ""}`}
+                >
+                  <div className="free-delivery-nudge-copy">
+                    {freeDeliveryUnlocked
+                      ? "🎉 FREE delivery unlocked"
+                      : `₹${remainingForFreeDelivery} aur add karein FREE delivery ke liye`}
+                  </div>
+                  <div className="free-delivery-track" aria-hidden="true">
+                    <span
+                      className="free-delivery-fill"
+                      style={{ width: `${freeDeliveryProgress}%` }}
+                    />
+                  </div>
+                  <small>
+                    {freeDeliveryUnlocked
+                      ? `₹${threshold}+ orders par delivery free hai`
+                      : `₹${threshold}+ ke orders par delivery FREE`}
+                  </small>
                 </div>
               )}
 

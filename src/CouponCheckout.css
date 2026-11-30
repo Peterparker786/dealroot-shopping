@@ -804,6 +804,56 @@ box-shadow:0 20px 45px rgba(124,58,237,.35);
   color: #0f172a;
 }
 
+.checkout-free-delivery {
+  margin: 4px 0 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+}
+
+.checkout-free-delivery-copy {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #334155;
+}
+
+.checkout-free-delivery.unlocked {
+  border-color: #10b981;
+  background: #ecfdf5;
+}
+
+.checkout-free-delivery.unlocked .checkout-free-delivery-copy {
+  color: #047857;
+}
+
+.checkout-free-delivery-track {
+  height: 7px;
+  margin-top: 8px;
+  border-radius: 999px;
+  background: #e5e7eb;
+  overflow: hidden;
+}
+
+.checkout-free-delivery-track span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f59e0b, #10b981);
+  transition: width 0.3s ease;
+}
+
+.checkout-free-delivery.unlocked .checkout-free-delivery-track span {
+  background: #10b981;
+}
+
+.checkout-free-delivery small {
+  display: block;
+  margin-top: 6px;
+  font-size: 10.5px;
+  color: #64748b;
+}
+
 .cod-info span {
   font-size: 12px;
   color: #6b7280;

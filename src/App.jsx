@@ -221,7 +221,7 @@ function App() {
   // being hardcoded here and in checkout.
   const [storeSettings, setStoreSettings] = useState({
     deliveryFee: 59,
-    freeDeliveryThreshold: 499,
+    freeDeliveryThreshold: 999,
   });
   const toastTimer = useRef(null);
   const [cartOpen, setCartOpen] = useState(false);
@@ -933,7 +933,7 @@ function App() {
         setStoreSettings({
           // ₹0 is a real value (free delivery is on) — `|| 59` would undo it.
           deliveryFee: Number.isFinite(nextDeliveryFee) ? nextDeliveryFee : 59,
-          freeDeliveryThreshold: Number(data.freeDeliveryThreshold) || 499,
+          freeDeliveryThreshold: Number(data.freeDeliveryThreshold) || 999,
         });
       })
       .catch(() => {
@@ -953,9 +953,17 @@ function App() {
     (total, item) => total + item.price * item.quantity,
     0
   );
-  // Delivery is charged on every order; there is no free-delivery threshold.
+  const paidCartItems = cart.filter((item) => !item.isFreeGift);
+  const cartShipsFree =
+    paidCartItems.length > 0 &&
+    paidCartItems.every((item) => item.freeDelivery === true);
+  // Free delivery at ₹999+, or when every paid item ships free on its own.
   const cartDelivery =
-    cartSubtotal === 0 ? 0 : storeSettings.deliveryFee;
+    cartSubtotal === 0 ||
+    cartShipsFree ||
+    cartSubtotal >= storeSettings.freeDeliveryThreshold
+      ? 0
+      : storeSettings.deliveryFee;
   const cartTotal = cartSubtotal + cartDelivery;
 
   if (isAdminPage) {
@@ -1006,6 +1014,8 @@ function App() {
           cart={cart}
           setCart={setCart}
           showToast={showToast}
+            deliveryFee={cartDelivery}
+            freeDeliveryThreshold={storeSettings.freeDeliveryThreshold}
           onCheckout={() => {
             if (!cart.length) {
               showToast("Your cart is empty");
@@ -1042,6 +1052,7 @@ function App() {
             products={products}
             total={cartTotal}
             storeDeliveryFee={storeSettings.deliveryFee}
+            freeDeliveryThreshold={storeSettings.freeDeliveryThreshold}
             showToast={showToast}
             apiUrl={API_URL}
             user={user}

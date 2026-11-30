@@ -73,6 +73,7 @@ function CheckoutModal({
   // Admin-configured delivery charge (App fetches it from the backend); the
   // backend re-applies the same number when it prices the order.
   storeDeliveryFee = 59,
+  freeDeliveryThreshold = 999,
   onOrderPlaced,
   apiUrl,
   user,
@@ -327,9 +328,23 @@ useEffect(() => {
   const cartShipsFree =
     paidCartItems.length > 0 &&
     paidCartItems.every((item) => item.freeDelivery === true);
+  const checkoutFreeDeliveryThreshold =
+    Number(freeDeliveryThreshold) || 999;
+  const freeDeliveryUnlocked =
+    orderSubtotal >= checkoutFreeDeliveryThreshold;
   const deliveryFee =
-    orderSubtotal === 0 || cartShipsFree ? 0 : storeDeliveryFee;
+    orderSubtotal === 0 || cartShipsFree || freeDeliveryUnlocked
+      ? 0
+      : storeDeliveryFee;
   const deliveryLabel = deliveryFee === 0 ? "FREE" : `₹${deliveryFee}`;
+  const freeDeliveryProgress = Math.min(
+    100,
+    Math.round((orderSubtotal / checkoutFreeDeliveryThreshold) * 100)
+  );
+  const remainingForFreeDelivery = Math.max(
+    0,
+    checkoutFreeDeliveryThreshold - orderSubtotal
+  );
 // Coupons no longer take money off at checkout — the customer always pays
 // the full price, and this amount is instead credited to their wallet as
 // cashback once the order is delivered (see the coupon-cashback-row below).
@@ -1278,6 +1293,24 @@ const razorpayCheckout = new window.Razorpay({
               </span>
               <b>{deliveryLabel}</b>
             </div>
+
+            {orderSubtotal > 0 && !cartShipsFree && (
+              <div
+                className={`checkout-free-delivery${freeDeliveryUnlocked ? " unlocked" : ""}`}
+              >
+                <div className="checkout-free-delivery-copy">
+                  {freeDeliveryUnlocked
+                    ? "🎉 FREE delivery unlocked"
+                    : `₹${remainingForFreeDelivery} aur add karein FREE delivery ke liye`}
+                </div>
+                <div className="checkout-free-delivery-track" aria-hidden="true">
+                  <span style={{ width: `${freeDeliveryProgress}%` }} />
+                </div>
+                <small>
+                  Orders of ₹{checkoutFreeDeliveryThreshold}+ ship free
+                </small>
+              </div>
+            )}
 
 {availableCoupons.length > 0 && (
   <div className="available-coupons">

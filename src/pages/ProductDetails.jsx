@@ -547,7 +547,7 @@ export default function ProductDetails({
                       <strong>{getDeliveryWindow()}</strong>
                     </div>
                     <div className="pincode-note">
-                      COD available · 7-day easy returns
+                      FREE delivery on orders ₹999+ · COD available · 7-day easy returns
                     </div>
                   </div>
                 )}
