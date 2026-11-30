@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "react-router-dom";
 import { useState, useEffect, useRef } from "react";
-import { FiSearch, FiUser, FiHeart, FiShoppingBag, FiChevronDown, FiMenu, FiSettings, FiMapPin, FiCrosshair, FiLoader } from "react-icons/fi";
+import { FiSearch, FiUser, FiHeart, FiShoppingBag, FiChevronDown, FiMenu, FiMapPin, FiCrosshair, FiLoader } from "react-icons/fi";
 import {
   getCurrentPosition,
   reverseGeocode,
@@ -38,6 +38,38 @@ export default function Navbar({
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState("");
   const navigate = useNavigate();
+
+  // The Admin entry point is deliberately hidden from customers: three quick
+  // taps on the "DealRoot BEAUTY" logo open the admin login screen. A normal
+  // single tap still goes to the home page (after a short window that lets the
+  // second/third tap register).
+  const logoTapsRef = useRef({ count: 0, timer: null });
+  const handleLogoClick = (event) => {
+    event.preventDefault();
+    const taps = logoTapsRef.current;
+    window.clearTimeout(taps.timer);
+    taps.count += 1;
+
+    if (taps.count >= 3) {
+      taps.count = 0;
+      taps.timer = null;
+      openAdmin?.();
+      return;
+    }
+
+    taps.timer = window.setTimeout(() => {
+      taps.count = 0;
+      taps.timer = null;
+      navigate("/");
+    }, 450);
+  };
+
+  useEffect(
+    () => () => {
+      window.clearTimeout(logoTapsRef.current.timer);
+    },
+    []
+  );
 
   const defaultAddress = (user?.addresses || []).find((a) => a.isDefault);
 
@@ -229,7 +261,7 @@ export default function Navbar({
 
       {/* Main Header */}
       <header className="header-main">
-        <Link to="/" className="header-logo">
+        <Link to="/" className="header-logo" onClick={handleLogoClick}>
           <span className="logo-main">DealRoot</span>
           <span className="logo-sub">BEAUTY</span>
         </Link>
@@ -435,16 +467,21 @@ export default function Navbar({
         </div>
 
         <nav className="header-actions">
-          <button
-            type="button"
-            className="header-action-btn"
-            onClick={openAdmin}
-            title="Admin Panel"
-          >
-            <FiSettings />
-            <span className="h-label">Admin</span>
-          </button>
+          {!user && (
+            <button
+              type="button"
+              className="header-action-btn header-auth-btn"
+              onClick={() => {
+                setAccountTab?.("profile");
+                setAccountOpen(true);
+              }}
+            >
+              <FiUser />
+              <span className="h-label">Sign up / Sign in</span>
+            </button>
+          )}
 
+          {user && (
           <button
             type="button"
             className="header-action-btn"
@@ -480,6 +517,7 @@ export default function Navbar({
             </span>
             <span className="h-sub">{user ? "Profile" : "Sign in"}</span>
           </button>
+          )}
         </nav>
       </header>
 

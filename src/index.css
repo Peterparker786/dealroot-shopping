@@ -546,6 +546,9 @@ img { max-width: 100%; display: block; }
 .header-action-btn .h-label {
   font-size: 10px; font-weight: 500; color: var(--text-tertiary); white-space: nowrap;
 }
+.header-action-btn.header-auth-btn .h-label {
+  color: var(--brand); font-weight: 700;
+}
 .header-action-btn .h-sub {
   font-size: 8px; color: var(--text-tertiary); margin-top: -2px;
 }
