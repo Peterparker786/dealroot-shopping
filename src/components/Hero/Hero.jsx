@@ -13,6 +13,62 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 import { optimizeImage } from "../../utils/cloudinary";
 
+// Banners are configured from the admin panel, where a redirect can be left
+// empty, point at the home page, a bare domain ("dealroot.store") or a full
+// URL. Normalise all of that so "Shop the offer" always goes somewhere real.
+const SITE_HOSTS = new Set(["dealroot.store", "www.dealroot.store"]);
+
+function normaliseBannerLink(link) {
+  const raw = String(link || "").trim();
+
+  if (!raw || raw === "/products" || raw === "/#products" || raw === "#products") {
+    return { type: "products" };
+  }
+
+  // "dealroot.store", "www.dealroot.store/sale" → add the scheme so the
+  // browser does not treat it as a path on the current domain.
+  const looksLikeDomain =
+    !raw.startsWith("/") &&
+    !raw.startsWith("#") &&
+    /^(www\.)?[a-z0-9-]+(\.[a-z0-9-]+)+(\/.*)?$/i.test(raw);
+  const withScheme = /^https?:\/\//i.test(raw)
+    ? raw
+    : looksLikeDomain
+    ? `https://${raw}`
+    : raw;
+
+  if (/^https?:\/\//i.test(withScheme)) {
+    try {
+      const url = new URL(withScheme);
+      const path = url.pathname.replace(/\/+$/, "") || "/";
+
+      // A banner that points back to our own store is the same as no link:
+      // scrolling to the offers is more useful than reloading the page.
+      if (SITE_HOSTS.has(url.hostname.toLowerCase()) && (path === "/" || path === "/products")) {
+        return { type: "products" };
+      }
+
+      return { type: "external", href: url.toString() };
+    } catch {
+      return { type: "products" };
+    }
+  }
+
+  if (withScheme.startsWith("/")) {
+    const path = withScheme.replace(/#.*$/, "").replace(/\/+$/, "") || "/";
+    if (path === "/" || path === "/products") return { type: "products" };
+    return { type: "internal", href: withScheme };
+  }
+
+  if (withScheme.startsWith("#")) {
+    return { type: "anchor", href: withScheme };
+  }
+
+  // Anything malformed (e.g. a stray word) should still shop the offer rather
+  // than navigate to a broken URL.
+  return { type: "products" };
+}
+
 function BannerShowcase({ heroImage, link }) {
   const scrollToProducts = (event) => {
     event.preventDefault();
@@ -38,15 +94,9 @@ function BannerShowcase({ heroImage, link }) {
     </>
   );
 
-  // Empty link, or a link to the products section, scrolls to products.
-  // ("/products" is not a route — old banners used it as a default.)
-  const isProductsLink =
-    !link ||
-    link === "/products" ||
-    link === "/#products" ||
-    link === "#products";
+  const target = normaliseBannerLink(link);
 
-  if (isProductsLink) {
+  if (target.type === "products") {
     return (
       <button
         type="button"
@@ -59,24 +109,10 @@ function BannerShowcase({ heroImage, link }) {
     );
   }
 
-  if (link.startsWith("http")) {
-    return (
-      <a
-        href={link}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="hero-product-showcase banner-clickable"
-        aria-label="Shop the offer"
-      >
-        {showcase}
-      </a>
-    );
-  }
-
-  if (link.startsWith("/")) {
+  if (target.type === "internal") {
     return (
       <Link
-        to={link}
+        to={target.href}
         className="hero-product-showcase banner-clickable"
         aria-label="Shop the offer"
       >
@@ -87,7 +123,9 @@ function BannerShowcase({ heroImage, link }) {
 
   return (
     <a
-      href={link}
+      href={target.href}
+      target={target.type === "external" ? "_blank" : undefined}
+      rel={target.type === "external" ? "noopener noreferrer" : undefined}
       className="hero-product-showcase banner-clickable"
       aria-label="Shop the offer"
     >

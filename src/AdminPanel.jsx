@@ -1265,6 +1265,19 @@ function AdminPanel({
   const saveBanner = async (e) => {
     e.preventDefault();
 
+    // Accept a bare domain in the redirect field ("dealroot.store") and store
+    // it as a real URL, otherwise the storefront renders a broken relative
+    // link. In-app paths ("/product/...", "#offers") and full URLs pass through.
+    const rawLink = String(bannerForm.buttonLink || "").trim();
+    const buttonLink =
+      rawLink &&
+      !/^https?:\/\//i.test(rawLink) &&
+      !rawLink.startsWith("/") &&
+      !rawLink.startsWith("#") &&
+      /^(www\.)?[a-z0-9-]+(\.[a-z0-9-]+)+(\/.*)?$/i.test(rawLink)
+        ? `https://${rawLink}`
+        : rawLink;
+
     try {
       const data = await request(
         editingBannerId
@@ -1275,7 +1288,7 @@ function AdminPanel({
           headers: {
             "Content-Type": "application/json",
           },
-          body: JSON.stringify(bannerForm),
+          body: JSON.stringify({ ...bannerForm, buttonLink }),
         }
       );
 
