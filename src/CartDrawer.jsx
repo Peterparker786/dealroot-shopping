@@ -210,15 +210,9 @@ function CartDrawer({
                       <b>
                         {freeDeliveryUnlocked
                           ? "FREE delivery unlocked"
-                          : `₹${remainingForFreeDelivery} aur add karein`}
+                          : `Add ₹${remainingForFreeDelivery} more items to get FREE delivery`}
                       </b>
-                      <span>
-                        {freeDeliveryUnlocked
-                          ? `Delivery fee waived on this ₹${threshold}+ order`
-                          : `FREE delivery ke liye · ₹${threshold}+ orders`}
-                      </span>
                     </div>
-                    <em className="free-delivery-pill">₹{threshold}+</em>
                   </div>
                   <div className="free-delivery-track" aria-hidden="true">
                     <span

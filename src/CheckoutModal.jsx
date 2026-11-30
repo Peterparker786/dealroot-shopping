@@ -1301,14 +1301,11 @@ const razorpayCheckout = new window.Razorpay({
                 <div className="checkout-free-delivery-copy">
                   {freeDeliveryUnlocked
                     ? "🎉 FREE delivery unlocked"
-                    : `₹${remainingForFreeDelivery} aur add karein FREE delivery ke liye`}
+                    : `Add ₹${remainingForFreeDelivery} more items to get FREE delivery`}
                 </div>
                 <div className="checkout-free-delivery-track" aria-hidden="true">
                   <span style={{ width: `${freeDeliveryProgress}%` }} />
                 </div>
-                <small>
-                  Orders of ₹{checkoutFreeDeliveryThreshold}+ ship free
-                </small>
               </div>
             )}
 
