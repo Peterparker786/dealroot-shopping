@@ -602,35 +602,6 @@ function AdminPanel({
     }
   };
 
-  // Instagram handle pasted on an order. The backend also saves it on the
-  // linked customer account, so it appears in their profile and other orders.
-  const saveOrderInstagram = async (order) => {
-    const value =
-      instagramInputs[order._id] !== undefined
-        ? instagramInputs[order._id]
-        : order.customer?.instagram || "";
-
-    try {
-      setInstagramSavingId(order._id);
-      const data = await request(
-        `${apiUrl}/api/admin/orders/${order._id}/instagram`,
-        { method: "PATCH", body: JSON.stringify({ instagram: value }) }
-      );
-      showToast(data.message);
-      setInstagramInputs((prev) => {
-        const next = { ...prev };
-        delete next[order._id];
-        return next;
-      });
-      loadOrders();
-      loadUsers();
-    } catch (error) {
-      showToast(error.message);
-    } finally {
-      setInstagramSavingId("");
-    }
-  };
-
   // Instagram handle set on the customer account itself (from the Customers
   // tab). Shows in their profile and on every order they place.
   const saveUserInstagram = async (userId) => {
@@ -4012,34 +3983,10 @@ function AdminPanel({
                                   </a>
                                 ) : (
                                   <small className="order-instagram-empty">
-                                    📸 Instagram not added
+                                    📸 Instagram not added — add it in Wallet → All
+                                    customers
                                   </small>
                                 )}
-                                <div className="order-instagram-edit">
-                                  <input
-                                    type="text"
-                                    placeholder="Instagram username"
-                                    value={
-                                      instagramInputs[order._id] !== undefined
-                                        ? instagramInputs[order._id]
-                                        : order.customer?.instagram || ""
-                                    }
-                                    onChange={(e) =>
-                                      setInstagramInputs((prev) => ({
-                                        ...prev,
-                                        [order._id]: e.target.value,
-                                      }))
-                                    }
-                                    disabled={instagramSavingId === order._id}
-                                  />
-                                  <button
-                                    type="button"
-                                    disabled={instagramSavingId === order._id}
-                                    onClick={() => saveOrderInstagram(order)}
-                                  >
-                                    {instagramSavingId === order._id ? "..." : "Save"}
-                                  </button>
-                                </div>
                               </div>
                               <small>
                                 {order.customer?.address}, {order.customer?.city} -{" "}
@@ -5305,6 +5252,7 @@ function AdminPanel({
                       <thead>
                         <tr>
                           <th>Name</th>
+                          <th>Instagram</th>
                           <th>Email</th>
                           <th>Orders</th>
                           <th>Total spent</th>
@@ -5321,7 +5269,8 @@ function AdminPanel({
                             if (!q) return true;
                             return (
                               (u.name || "").toLowerCase().includes(q) ||
-                              (u.email || "").toLowerCase().includes(q)
+                              (u.email || "").toLowerCase().includes(q) ||
+                              (u.instagram || "").toLowerCase().includes(q)
                             );
                           })
                           .map((u) => (
@@ -5329,22 +5278,52 @@ function AdminPanel({
                               <tr>
                                 <td data-label="Name">
                                   {u.name}
-                                  {u.instagram && (
-                                    <small style={{ display: "block" }}>
-                                      <a
-                                        href={`https://instagram.com/${u.instagram}`}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        style={{ color: "#c2410c" }}
-                                      >
-                                        📸 @{u.instagram}
-                                      </a>
-                                    </small>
-                                  )}
                                   {u.referralCode && (
                                     <small style={{ display: "block", color: "#7c3aed" }}>
                                       Code: {u.referralCode}
                                     </small>
+                                  )}
+                                </td>
+                                <td data-label="Instagram">
+                                  <div
+                                    className="order-instagram-edit"
+                                    style={{ flexWrap: "wrap" }}
+                                  >
+                                    <input
+                                      type="text"
+                                      placeholder="@handle or link"
+                                      value={
+                                        instagramInputs[u._id] !== undefined
+                                          ? instagramInputs[u._id]
+                                          : u.instagram || ""
+                                      }
+                                      onChange={(e) =>
+                                        setInstagramInputs((prev) => ({
+                                          ...prev,
+                                          [u._id]: e.target.value,
+                                        }))
+                                      }
+                                      disabled={instagramSavingId === u._id}
+                                      style={{ width: 140 }}
+                                    />
+                                    <button
+                                      type="button"
+                                      disabled={instagramSavingId === u._id}
+                                      onClick={() => saveUserInstagram(u._id)}
+                                    >
+                                      {instagramSavingId === u._id ? "..." : "Save"}
+                                    </button>
+                                  </div>
+                                  {u.instagram && (
+                                    <a
+                                      className="order-instagram-link"
+                                      href={`https://instagram.com/${u.instagram}`}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      style={{ display: "block", marginTop: 4 }}
+                                    >
+                                      📸 @{u.instagram}
+                                    </a>
                                   )}
                                 </td>
                                 <td data-label="Email">{u.email}</td>
@@ -5405,7 +5384,7 @@ function AdminPanel({
 
                               {expandedUserId === u._id && (
                                 <tr>
-                                  <td colSpan={7}>
+                                  <td colSpan={8}>
                                     {userDetailLoadingId === u._id ? (
                                       <div className="admin-empty">Loading...</div>
                                     ) : (
@@ -5440,63 +5419,6 @@ function AdminPanel({
                                               </tbody>
                                             </table>
                                           )}
-                                        </div>
-
-                                        <div>
-                                          <strong>Instagram</strong>
-                                          <div
-                                            style={{
-                                              display: "flex",
-                                              alignItems: "center",
-                                              gap: 8,
-                                              flexWrap: "wrap",
-                                              marginTop: 8,
-                                            }}
-                                          >
-                                            {u.instagram ? (
-                                              <a
-                                                href={`https://instagram.com/${u.instagram}`}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                style={{ color: "#c2410c", fontWeight: 700 }}
-                                              >
-                                                📸 @{u.instagram}
-                                              </a>
-                                            ) : (
-                                              <span style={{ fontSize: 13, color: "#666" }}>
-                                                Not added yet
-                                              </span>
-                                            )}
-                                            <input
-                                              type="text"
-                                              placeholder="@handle or profile link"
-                                              value={
-                                                instagramInputs[u._id] !== undefined
-                                                  ? instagramInputs[u._id]
-                                                  : u.instagram || ""
-                                              }
-                                              onChange={(e) =>
-                                                setInstagramInputs((prev) => ({
-                                                  ...prev,
-                                                  [u._id]: e.target.value,
-                                                }))
-                                              }
-                                              style={{ width: 190 }}
-                                              disabled={instagramSavingId === u._id}
-                                            />
-                                            <button
-                                              type="button"
-                                              className="save-product"
-                                              disabled={instagramSavingId === u._id}
-                                              onClick={() => saveUserInstagram(u._id)}
-                                            >
-                                              {instagramSavingId === u._id ? "..." : "Save"}
-                                            </button>
-                                          </div>
-                                          <small style={{ display: "block", color: "#999", marginTop: 6 }}>
-                                            Shows in the customer's own profile and on their
-                                            orders. Leave empty and save to remove it.
-                                          </small>
                                         </div>
 
                                         <div>
