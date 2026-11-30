@@ -2306,9 +2306,26 @@
 
   /* Main cells stay stacked under their label */
   .admin-table td[data-label="Product"],
-  .admin-table td[data-label="Order"] {
+  .admin-table td[data-label="Order"],
+  .admin-table td[data-label="Action"] {
     display: block;
     text-align: left;
+  }
+
+  /* Action controls (status, tracking Save, Add cashback) get the full
+     card width instead of the narrow right-hand column. */
+  .admin-table td[data-label="Action"] > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .admin-table td[data-label="Action"] .order-actions {
+    width: 100%;
+  }
+
+  .admin-table td[data-label="Action"] .order-actions > * {
+    min-width: 0;
+    max-width: 100%;
   }
 
   .admin-table td[data-label="Product"] .admin-product-name {
@@ -2317,9 +2334,16 @@
   }
 
   .admin-table td[data-label="Product"]::before,
-  .admin-table td[data-label="Order"]::before {
+  .admin-table td[data-label="Order"]::before,
+  .admin-table td[data-label="Action"]::before {
     display: block;
     margin-bottom: 4px;
+  }
+
+  .admin-table td[data-label="Action"] .add-cashback-btn,
+  .admin-table td[data-label="Action"] .cancel-order {
+    width: 100%;
+    white-space: normal;
   }
 
   .admin-table td .stock-editor {
