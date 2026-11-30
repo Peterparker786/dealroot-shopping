@@ -511,13 +511,6 @@ img { max-width: 100%; display: block; }
   text-overflow: ellipsis;
 }
 
-.search-suggest-price {
-  flex-shrink: 0;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--brand, #7c3aed);
-}
-
 .search-suggest-all {
   width: 100%;
   padding: 12px;

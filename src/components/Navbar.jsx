@@ -445,7 +445,6 @@ export default function Navbar({
                       {item.category}
                     </span>
                   </span>
-                  <span className="search-suggest-price">₹{item.price}</span>
                 </button>
               ))}
 
