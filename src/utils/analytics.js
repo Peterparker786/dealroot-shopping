@@ -1,9 +1,15 @@
 import posthog from "posthog-js";
+import {
+  initMetaPixel,
+  setMetaPixelConsent,
+  trackMetaEvent,
+  trackMetaPageView,
+} from "./metaPixel";
 
-// Product analytics for the shopping journey (pageview → add to cart →
-// checkout → order). The project key lives in VITE_POSTHOG_KEY so nothing
-// secret is committed; without it every helper below is a no-op and the
-// storefront behaves exactly as before.
+// Product & ad analytics for the shopping journey (pageview → view product →
+// add to cart → checkout → order). Keys live in VITE_POSTHOG_KEY and
+// VITE_META_PIXEL_ID so nothing secret is committed; without them each
+// provider stays off as a safe no-op.
 const POSTHOG_KEY = import.meta.env.VITE_POSTHOG_KEY || "";
 const POSTHOG_HOST =
   import.meta.env.VITE_POSTHOG_HOST || "https://us.i.posthog.com";
@@ -23,7 +29,10 @@ const hasConsent = () => {
 };
 
 export const initAnalytics = () => {
-  if (initialised || !POSTHOG_KEY || !hasConsent()) return;
+  const consent = hasConsent();
+  initMetaPixel(consent);
+
+  if (initialised || !POSTHOG_KEY || !consent) return;
 
   posthog.init(POSTHOG_KEY, {
     api_host: POSTHOG_HOST,
@@ -40,11 +49,13 @@ export const initAnalytics = () => {
 };
 
 export const captureEvent = (event, properties = {}) => {
+  trackMetaEvent(event, properties);
   if (!initialised) return;
   posthog.capture(event, properties);
 };
 
 export const capturePageview = (path) => {
+  trackMetaPageView(path);
   if (!initialised) return;
   posthog.capture("$pageview", {
     $current_url: `${window.location.origin}${path}`,
@@ -75,6 +86,7 @@ export const resetAnalytics = () => {
 
 export const setAnalyticsConsent = (granted) => {
   localStorage.setItem(CONSENT_KEY, granted ? "granted" : "denied");
+  setMetaPixelConsent(granted);
 
   if (!granted) {
     if (!initialised) return;

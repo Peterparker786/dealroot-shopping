@@ -6,6 +6,7 @@ import { FiShoppingBag, FiTruck, FiShield, FiRefreshCw, FiLock, FiChevronLeft, F
 import { getDefaultReviews } from "../utils/defaultReviews";
 import { optimizeImage } from "../utils/cloudinary";
 import RatingSummary from "../components/DefaultReviews";
+import { captureEvent } from "../utils/analytics";
 import {
   useSeo,
   buildProductJsonLd,
@@ -68,6 +69,7 @@ export default function ProductDetails({
   const [pincodeInfo, setPincodeInfo] = useState(null);
   const [pincodeError, setPincodeError] = useState("");
   const stickySentinel = useRef(null);
+  const lastViewedIdRef = useRef("");
 
   const toggleSection = (key) => {
     setExpandedSections((current) => ({
@@ -271,6 +273,18 @@ export default function ProductDetails({
       });
 
       setSelectedImage(data.product.images?.[0] || data.product.image || fallbackImage);
+
+      const viewedId = String(data.product._id || "");
+      if (viewedId && lastViewedIdRef.current !== viewedId) {
+        lastViewedIdRef.current = viewedId;
+        captureEvent("view_product", {
+          productId: viewedId,
+          productName: data.product.title,
+          category: data.product.category,
+          price: Number(data.product.price) || 0,
+          currency: "INR",
+        });
+      }
     } catch {
       showToast("Product not found");
     } finally {

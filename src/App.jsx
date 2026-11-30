@@ -783,6 +783,7 @@ function App() {
     category: product.category,
     price: Number(product.price) || 0,
     quantity: qty,
+    currency: "INR",
   });
 
   showToast("Product added to cart!", {
@@ -1035,6 +1036,11 @@ function App() {
               itemCount: cartCount,
               value: cartTotal,
               currency: "INR",
+              items: cart.map((item) => ({
+                id: item.id || item._id,
+                quantity: item.quantity,
+                price: Number(item.price) || 0,
+              })),
             });
             setCartOpen(false);
             setCheckoutOpen(true);
@@ -1069,11 +1075,26 @@ function App() {
             userToken={userToken}
             onProfileUpdated={setUser}
             onOrderPlaced={(order) => {
+              const orderItems = order?.items?.length ? order.items : cart;
+              const orderItemCount = orderItems.reduce(
+                (sum, item) => sum + (Number(item?.quantity) || 1),
+                0
+              );
               captureEvent("order_placed", {
-                orderNumber: order?.orderNumber || "",
-                itemCount: cartCount,
-                value: cartTotal,
+                orderNumber: order?.orderNumber || order?._id || "",
+                itemCount: orderItemCount || cartCount,
+                value: Number(order?.totalAmount ?? cartTotal) || 0,
                 currency: "INR",
+                items: orderItems.map((item) => ({
+                  id:
+                    item?.id ||
+                    item?._id ||
+                    item?.product?._id ||
+                    item?.product ||
+                    "",
+                  quantity: Number(item?.quantity) || 1,
+                  price: Number(item?.price) || 0,
+                })),
               });
               setCart([]);
               loadProducts();
