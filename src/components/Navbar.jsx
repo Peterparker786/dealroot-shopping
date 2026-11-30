@@ -26,9 +26,13 @@ export default function Navbar({
   showNewArrivals,
   categories = [],
   showCategory,
+  searchResults = [],
+  searchLoading = false,
 }) {
   const [categoryMenuOpen, setCategoryMenuOpen] = useState(false);
   const categoryMenuRef = useRef(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchBoxRef = useRef(null);
   const [deliverToOpen, setDeliverToOpen] = useState(false);
   const deliverToRef = useRef(null);
   const [locating, setLocating] = useState(false);
@@ -57,6 +61,72 @@ export default function Navbar({
       document.removeEventListener("keydown", closeOnEscape);
     };
   }, [deliverToOpen]);
+
+  // Close the search suggestions on outside click or Escape.
+  useEffect(() => {
+    if (!searchOpen) return undefined;
+
+    const closeOnOutside = (event) => {
+      if (searchBoxRef.current && !searchBoxRef.current.contains(event.target)) {
+        setSearchOpen(false);
+      }
+    };
+    const closeOnEscape = (event) => {
+      if (event.key === "Escape") setSearchOpen(false);
+    };
+
+    document.addEventListener("mousedown", closeOnOutside);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("mousedown", closeOnOutside);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [searchOpen]);
+
+  const searchQuery = String(search || "").trim();
+  const searchMatches =
+    searchQuery.length >= 2
+      ? searchResults
+          .filter((item) => {
+            if (!item) return false;
+            const haystack = `${item.name || ""} ${item.brand || ""} ${
+              item.category || ""
+            }`.toLowerCase();
+            return haystack.includes(searchQuery.toLowerCase());
+          })
+          .slice(0, 6)
+      : [];
+  const showSearchSuggestions = searchOpen && searchQuery.length >= 2;
+
+  // The sections above the grid change height when the filtered results
+  // arrive, so a single scroll can land in the wrong place. Re-anchor for a
+  // short while until the layout has settled.
+  const scrollToResults = () => {
+    const startedAt = Date.now();
+    const reanchor = () => {
+      const section = document.getElementById("products");
+      if (section) {
+        const top = section.getBoundingClientRect().top;
+        if (Math.abs(top) > 24) {
+          section.scrollIntoView({ behavior: "auto", block: "start" });
+        }
+      }
+      if (Date.now() - startedAt < 1800) window.setTimeout(reanchor, 250);
+    };
+    reanchor();
+  };
+
+  // "View all results" works from any page: go home first, then reveal the
+  // results section that the search box was quietly filtering below.
+  const showAllSearchResults = () => {
+    setSearchOpen(false);
+    if (window.location.pathname !== "/") {
+      navigate("/");
+      window.setTimeout(scrollToResults, 450);
+      return;
+    }
+    scrollToResults();
+  };
 
   const openAccountTab = (tab) => {
     setDeliverToOpen(false);
@@ -293,14 +363,84 @@ export default function Navbar({
           )}
         </div>
 
-        <label className="header-search">
+        <div className="header-search" ref={searchBoxRef}>
           <FiSearch className="search-icon-left" size={16} />
           <input
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setSearchOpen(true);
+            }}
+            onFocus={() => setSearchOpen(true)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                showAllSearchResults();
+              }
+            }}
             placeholder="🔍 Search products, brands & categories..."
+            aria-label="Search products"
+            role="combobox"
+            aria-expanded={showSearchSuggestions}
+            aria-controls="search-suggestions"
+            autoComplete="off"
           />
-        </label>
+
+          {showSearchSuggestions && (
+            <div
+              className="search-suggest"
+              id="search-suggestions"
+              role="listbox"
+              aria-label="Search suggestions"
+            >
+              {searchMatches.length === 0 && (
+                <div className="search-suggest-status">
+                  {searchLoading
+                    ? "Searching…"
+                    : `No products found for “${searchQuery}”`}
+                </div>
+              )}
+
+              {searchMatches.map((item) => (
+                <button
+                  type="button"
+                  key={item.id}
+                  className="search-suggest-item"
+                  role="option"
+                  onClick={() => {
+                    setSearchOpen(false);
+                    navigate(`/product/${item.id}`);
+                  }}
+                >
+                  <img src={item.image} alt="" loading="lazy" />
+                  <span className="search-suggest-info">
+                    <span className="search-suggest-name">{item.name}</span>
+                    <span className="search-suggest-meta">
+                      {item.brand}
+                      {item.brand && item.category ? " · " : ""}
+                      {item.category}
+                    </span>
+                  </span>
+                  <span className="search-suggest-price">₹{item.price}</span>
+                </button>
+              ))}
+
+              {searchMatches.length > 0 && (
+                <button
+                  type="button"
+                  className="search-suggest-all"
+                  onClick={showAllSearchResults}
+                >
+                  {searchLoading
+                    ? "Searching…"
+                    : `View all ${searchMatches.length}${
+                        searchMatches.length === 6 ? "+" : ""
+                      } results for “${searchQuery}”`}
+                </button>
+              )}
+            </div>
+          )}
+        </div>
 
         <nav className="header-actions">
           <button

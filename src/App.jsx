@@ -1099,6 +1099,8 @@ function App() {
     showNewArrivals={showNewArrivals}
     categories={categories}
     showCategory={showCategory}
+    searchResults={filteredProducts}
+    searchLoading={loadingProducts}
   />
 </Suspense>
 
