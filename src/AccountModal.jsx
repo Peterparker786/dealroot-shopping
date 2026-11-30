@@ -41,6 +41,7 @@ const emptyProfile = {
   address: "",
   city: "Kanpur",
   pincode: "",
+  instagram: "",
 };
 
 const emptyAddress = {
@@ -415,6 +416,7 @@ export default function AccountModal({
       address: user.address || "",
       city: user.city || "Kanpur",
       pincode: user.pincode || "",
+      instagram: user.instagram || "",
     });
 
     // Sync the address book. Seed it from the legacy flat address the first
@@ -791,6 +793,7 @@ export default function AccountModal({
         body: JSON.stringify({
           name: profile.name,
           phone: profile.phone,
+          instagram: profile.instagram,
           addresses: nextAddresses,
         }),
       });
@@ -1851,6 +1854,22 @@ export default function AccountModal({
                     <small className="field-hint">
                       To change your mobile number, go to{" "}
                       <b>Login &amp; security</b>.
+                    </small>
+                  </label>
+
+                  <label>
+                    Instagram username (optional)
+
+                    <input
+                      name="instagram"
+                      type="text"
+                      value={profile.instagram}
+                      onChange={updateProfile}
+                      placeholder="@yourhandle or profile link"
+                    />
+                    <small className="field-hint">
+                      Add your Instagram so we can message you about your
+                      order. It is only visible to you and the DEALROOT team.
                     </small>
                   </label>
 

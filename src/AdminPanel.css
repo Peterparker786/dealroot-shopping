@@ -1201,6 +1201,63 @@
   text-decoration: underline;
 }
 
+/* Instagram handle on an admin order / customer — clickable link plus a
+   paste box so the admin can add it when the customer didn't. */
+.order-instagram {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 4px 0;
+}
+.order-instagram-link {
+  font-size: 11px;
+  font-weight: 700;
+  color: #c2410c;
+  text-decoration: none;
+  word-break: break-all;
+}
+.order-instagram-link:hover {
+  text-decoration: underline;
+}
+.order-instagram-empty {
+  font-size: 10px;
+  color: #b45309;
+}
+.order-instagram-edit {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.order-instagram-edit input {
+  flex: 1;
+  min-width: 0;
+  width: 110px;
+  padding: 4px 7px;
+  border: 1px solid #ddd;
+  border-radius: 7px;
+  font-size: 11px;
+}
+.order-instagram-edit input:focus {
+  outline: none;
+  border-color: #c2410c;
+  box-shadow: 0 0 0 2px rgba(194, 65, 12, 0.15);
+}
+.order-instagram-edit button {
+  padding: 4px 9px;
+  background: #c2410c;
+  color: #fff;
+  border: none;
+  border-radius: 7px;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.order-instagram-edit button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
 .order-badge {
   display: inline-block;
   margin-top: 3px;
