@@ -202,10 +202,23 @@ function CartDrawer({
                 <div
                   className={`free-delivery-nudge${freeDeliveryUnlocked ? " unlocked" : ""}`}
                 >
-                  <div className="free-delivery-nudge-copy">
-                    {freeDeliveryUnlocked
-                      ? "🎉 FREE delivery unlocked"
-                      : `₹${remainingForFreeDelivery} aur add karein FREE delivery ke liye`}
+                  <div className="free-delivery-head">
+                    <span className="free-delivery-icon" aria-hidden="true">
+                      {freeDeliveryUnlocked ? "🎉" : "🚚"}
+                    </span>
+                    <div className="free-delivery-copy">
+                      <b>
+                        {freeDeliveryUnlocked
+                          ? "FREE delivery unlocked"
+                          : `₹${remainingForFreeDelivery} aur add karein`}
+                      </b>
+                      <span>
+                        {freeDeliveryUnlocked
+                          ? `Delivery fee waived on this ₹${threshold}+ order`
+                          : `FREE delivery ke liye · ₹${threshold}+ orders`}
+                      </span>
+                    </div>
+                    <em className="free-delivery-pill">₹{threshold}+</em>
                   </div>
                   <div className="free-delivery-track" aria-hidden="true">
                     <span
@@ -213,11 +226,6 @@ function CartDrawer({
                       style={{ width: `${freeDeliveryProgress}%` }}
                     />
                   </div>
-                  <small>
-                    {freeDeliveryUnlocked
-                      ? `₹${threshold}+ orders par delivery free hai`
-                      : `₹${threshold}+ ke orders par delivery FREE`}
-                  </small>
                 </div>
               )}
 
