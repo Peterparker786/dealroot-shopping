@@ -1021,6 +1021,16 @@ function App() {
               showToast("Your cart is empty");
               return;
             }
+            // Orders need an account: wallets, My Orders and prepaid payment
+            // all hang off the signed-in customer. Send guests to sign in
+            // first instead of letting them fill a checkout they cannot use.
+            if (!user || !userToken) {
+              showToast("Please login to place your order.");
+              setCartOpen(false);
+              setAccountTab("login");
+              setAccountOpen(true);
+              return;
+            }
             captureEvent("checkout_started", {
               itemCount: cartCount,
               value: cartTotal,
