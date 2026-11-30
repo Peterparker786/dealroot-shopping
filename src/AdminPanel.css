@@ -2263,10 +2263,14 @@
   }
 
   .admin-table td {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 14px;
+    /* Label in the left column, every cell value stacked in the right
+       column. A flex row put all values side by side, so long emails and
+       addresses pushed the order card wider than the screen. */
+    display: grid;
+    grid-template-columns: minmax(76px, auto) minmax(0, 1fr);
+    column-gap: 14px;
+    row-gap: 2px;
+    align-items: start;
     border: 0;
     padding: 8px 0;
     border-bottom: 1px dashed #eef1f8;
@@ -2279,12 +2283,25 @@
 
   .admin-table td::before {
     content: attr(data-label);
+    grid-column: 1;
+    grid-row: 1;
     font-weight: 800;
     color: #8794ad;
     font-size: 11px;
     text-transform: uppercase;
     letter-spacing: 0.5px;
     flex-shrink: 0;
+  }
+
+  .admin-table td > * {
+    grid-column: 2;
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .admin-table td:not([data-label="Product"]):not([data-label="Order"]) > br {
+    display: none;
   }
 
   /* Main cells stay stacked under their label */
