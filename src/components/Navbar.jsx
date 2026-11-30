@@ -222,15 +222,7 @@ export default function Navbar({
         <span>🚚 Fast delivery across India</span>
         <span>🎁 USE CODE: BEAUTY10 - Get 10% OFF on orders above ₹999</span>
         <div className="ann-right">
-          <button
-            type="button"
-            onClick={() => {
-              setAccountTab?.("orders");
-              setAccountOpen(true);
-            }}
-          >
-            Track Order
-          </button>
+          <Link to="/track">Track Order</Link>
           <Link to="/contact">Help Center</Link>
         </div>
       </div>

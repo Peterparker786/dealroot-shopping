@@ -8,6 +8,7 @@ import "./CouponCheckout.css";
 
 const emptyDeliveryForm = {
   name: "",
+  email: "",
   phone: "",
   state: "Uttar Pradesh",
   city: "Kanpur",
@@ -196,8 +197,9 @@ const walletActive = useWallet && walletEligible && walletBalance > 0;
   useEffect(() => {
     if (!isOpen) return;
 
-    setPaymentMethod("online");
+    setPaymentMethod(user ? "online" : "cod");
     setIsSubmitting(false);
+    setPlacedOrder(null);
     setCouponInput("");
     setAppliedCoupon("");
     setDiscountAmount(0);
@@ -207,13 +209,15 @@ const walletActive = useWallet && walletEligible && walletBalance > 0;
     setPaymentNotice("");
     setCouponMessage({ type: "", text: "" });
 
+    setFormErrors({});
+
     if (!user) {
       setForm({ ...emptyDeliveryForm });
-      setPlacedOrder(null);
+      setSavedAddresses([]);
+      setSelectedAddr(null);
       return;
     }
 
-    setFormErrors({});
     const list = Array.isArray(user.addresses) ? user.addresses : [];
     setSavedAddresses(list);
     const defaultIndex = list.findIndex((a) => a.isDefault);
@@ -225,6 +229,7 @@ const walletActive = useWallet && walletEligible && walletBalance > 0;
       const addr = list[defaultIndex];
       setForm({
         name: addr.name || "",
+        email: user.email || "",
         phone: addr.phone || "",
         state: addr.state || "Uttar Pradesh",
         address: addr.address || "",
@@ -237,6 +242,7 @@ const walletActive = useWallet && walletEligible && walletBalance > 0;
       // city, then ask the customer to add the rest of their address below.
       setForm({
         name: user.name || "",
+        email: user.email || "",
         phone: user.phone || "",
         state: deliveryLocation.stateLabel,
         address: "",
@@ -293,7 +299,10 @@ useEffect(() => {
 useEffect(() => {
   if (!isOpen) return;
   if (!codAvailable && paymentMethod === "cod") {
-    setPaymentMethod("online");
+    // A guest can only check out with COD; leave the choice alone so the
+    // "sign in to pay online" note stays visible instead of silently
+    // selecting a payment method that isn't offered to guests.
+    if (user) setPaymentMethod("online");
   }
   // eslint-disable-next-line react-hooks/exhaustive-deps
 }, [isOpen, codAvailable]);
@@ -553,6 +562,7 @@ const finalRemainingCod = Math.max(0, remainingCod);
       setForm({
         ...emptyDeliveryForm,
         name: user?.name || "",
+        email: user?.email || "",
         phone: user?.phone || "",
         state: deliveryLocation.stateLabel,
         city: deliveryLocation.city || "",
@@ -567,6 +577,7 @@ const finalRemainingCod = Math.max(0, remainingCod);
     setForm({
       ...emptyDeliveryForm,
       name: user?.name || "",
+      email: user?.email || "",
       phone: user?.phone || "",
     });
   };
@@ -576,10 +587,16 @@ const finalRemainingCod = Math.max(0, remainingCod);
   const placeOrder = async (event) => {
     
     event.preventDefault();
-if (!user || !userToken) {
-  showToast?.("Please login to place your order.");
-  return;
-}
+
+    // Guests can place a Cash on Delivery order; online payment and wallet
+    // need a signed-in account, so those orders still ask the customer to
+    // log in.
+    if (!user && !codAvailable) {
+      showToast?.(
+        "Orders of ₹499 or more need online payment. Please sign in to continue."
+      );
+      return;
+    }
     const phone = form.phone.replace(/\D/g, "");
     const pincode = form.pincode.replace(/\D/g, "");
 
@@ -591,6 +608,11 @@ if (!user || !userToken) {
       errors.phone = "Please enter your mobile number";
     } else if (phone.length !== 10) {
       errors.phone = "Please enter a valid 10-digit mobile number";
+    }
+    if (!form.email.trim()) {
+      errors.email = "Please enter your email address";
+    } else if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) {
+      errors.email = "Please enter a valid email address";
     }
     if (!form.address.trim()) {
       errors.address = "Please enter your complete address";
@@ -618,7 +640,7 @@ if (!user || !userToken) {
 const orderPayload = {
   customer: {
     name: form.name.trim(),
-    email: user?.email || "",
+    email: form.email.trim().toLowerCase() || user?.email || "",
     phone,
     state: form.state,
     address: form.address.trim(),
@@ -669,6 +691,35 @@ const orderPayload = {
 
       onOrderPlaced?.(order);
     };
+
+    if (!user) {
+      setIsSubmitting(true);
+
+      try {
+        const guestResponse = await fetch(`${apiUrl}/api/orders`, {
+          method: "POST",
+          headers: requestHeaders,
+          body: JSON.stringify({ ...orderPayload, paymentMethod: "cod" }),
+        });
+
+        const guestData = await guestResponse.json();
+
+        if (!guestResponse.ok || !guestData.success) {
+          throw new Error(guestData.message || "Could not place your order");
+        }
+
+        completeOrder(guestData.order);
+        showToast?.(
+          "Order placed! We created your account — use Forgot password with this email to sign in later."
+        );
+      } catch (error) {
+        showToast?.(error.message || "Could not place your order. Please try again.");
+      } finally {
+        setIsSubmitting(false);
+      }
+
+      return;
+    }
 
     try {
       // A fresh attempt: the previous failure note no longer applies.
@@ -869,6 +920,16 @@ const razorpayCheckout = new window.Razorpay({
             Order ID: {placedOrder.orderNumber || placedOrder._id}
           </div>
 
+          {!user && (
+            <p className="checkout-account-note" style={{ maxWidth: 460 }}>
+              Your account has been created for <b>{form.email}</b>. To sign
+              in later, choose <b>Forgot password</b> on the login screen and
+              set a new password with this email — this order will then appear
+              in <b>My Orders</b>. You can also track it now with your Order ID
+              and mobile number on the Track Order page.
+            </p>
+          )}
+
           <div className="success-next-steps">
             <div className="success-step">
               <span className="success-step-icon">📦</span>
@@ -980,6 +1041,30 @@ const razorpayCheckout = new window.Razorpay({
                   saved to your account.
                 </p>
               )}
+
+              {!user && (
+                <p className="checkout-account-note">
+                  No account needed. We&apos;ll create one with this email so
+                  you can track this order. To sign in later, use Forgot
+                  password to set your password.
+                </p>
+              )}
+
+              <label>
+                Email address
+                <input
+                  name="email"
+                  type="email"
+                  value={form.email}
+                  onChange={updateForm}
+                  placeholder="you@example.com"
+                  required
+                  aria-invalid={formErrors.email ? "true" : undefined}
+                />
+                {formErrors.email && (
+                  <span className="field-error">{formErrors.email}</span>
+                )}
+              </label>
 
               <div className="form-grid">
                 <label>
@@ -1107,10 +1192,11 @@ const razorpayCheckout = new window.Razorpay({
               {!codAvailable && (
                 <p className="checkout-account-note">
                   Cash on Delivery isn&apos;t available on orders of ₹499 or
-                  more — please pay online to confirm this order.
+                  more — {user ? "please pay online" : "please sign in and pay online"} to confirm this order.
                 </p>
               )}
 
+              {user && (
               <label
                 className={`choice-card ${
                   paymentMethod === "online" ? "selected" : ""
@@ -1128,6 +1214,7 @@ const razorpayCheckout = new window.Razorpay({
                 </span>
                 <strong>SECURE</strong>
               </label>
+              )}
 
               {codAvailable && !walletActive && (
               <label
@@ -1384,11 +1471,13 @@ const razorpayCheckout = new window.Razorpay({
 {paymentMethod === "cod" && (
   <div className="checkout-item cod-info">
     <span>
-      {payableNow > 0
+      {!user
+        ? `Pay ₹${totalPayable} in cash when your order arrives.`
+        : payableNow > 0
         ? `₹${payableNow} delivery charge paid now online.`
         : "Free delivery on this order — nothing to pay now."}
-      ₹{finalRemainingCod} collected at doorstep.
-      {walletDeduction > 0 && ` (₹${walletDeduction} wallet balance applied)`}
+      {user && ` ₹${finalRemainingCod} collected at doorstep.`}
+      {user && walletDeduction > 0 && ` (₹${walletDeduction} wallet balance applied)`}
     </span>
   </div>
 )}
@@ -1405,7 +1494,11 @@ const razorpayCheckout = new window.Razorpay({
               type="submit"
               disabled={isSubmitting}
             >
-              {isSubmitting
+              {!user && paymentMethod === "cod"
+                ? isSubmitting
+                  ? "Placing order..."
+                  : `Confirm COD — pay ₹${totalPayable} at delivery`
+                : isSubmitting
                 ? paymentMethod === "online"
                   ? "Opening secure payment..."
                   : "Placing order..."

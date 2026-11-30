@@ -118,6 +118,7 @@ const Brands = lazyWithRetry(() => import("./pages/Brands"));
 const WalletRedeemProducts = lazyWithRetry(() =>
   import("./pages/WalletRedeemProducts")
 );
+const TrackOrder = lazyWithRetry(() => import("./pages/TrackOrder"));
 const PrivacyPolicy = lazyWithRetry(() => import("./pages/PrivacyPolicy"));
 const Terms = lazyWithRetry(() => import("./pages/Terms"));
 const ShippingPolicy = lazyWithRetry(() => import("./pages/ShippingPolicy"));
@@ -1054,7 +1055,6 @@ function App() {
                 currency: "INR",
               });
               setCart([]);
-              closeCheckout();
               loadProducts();
             }}
             deliveryLocation={deliveryLocation}
@@ -1152,7 +1152,8 @@ function App() {
       />
     }
   />
-  <Route path="/track-order" element={<Navigate to="/account" replace />} />
+  <Route path="/track" element={<TrackOrder apiUrl={API_URL} />} />
+  <Route path="/track-order" element={<TrackOrder apiUrl={API_URL} />} />
   <Route
     path="/account"
     element={
