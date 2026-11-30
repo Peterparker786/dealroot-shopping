@@ -38,6 +38,7 @@ export default function ProductDetails({
   fallbackImage,
   showToast,
   userToken,
+  storeSettings,
 }) {
   const { id } = useParams();
   const [selectedImage, setSelectedImage] = useState("");
@@ -54,6 +55,18 @@ export default function ProductDetails({
   });
   const [showAllHighlights, setShowAllHighlights] = useState(false);
   const [showAllAbout, setShowAllAbout] = useState(false);
+  // Delivery check is open to everyone (no login): the customer types a
+  // pincode and sees the exact delivery charge and delivery window.
+  const [pincode, setPincode] = useState(() => {
+    try {
+      return localStorage.getItem("dealroot_delivery_pincode") || "";
+    } catch {
+      return "";
+    }
+  });
+  const [pincodeStatus, setPincodeStatus] = useState("idle");
+  const [pincodeInfo, setPincodeInfo] = useState(null);
+  const [pincodeError, setPincodeError] = useState("");
   const stickySentinel = useRef(null);
 
   const toggleSection = (key) => {
@@ -112,6 +125,68 @@ export default function ProductDetails({
     const options = { day: "numeric", month: "short" };
     return `${start.toLocaleDateString("en-IN", options)} - ${end.toLocaleDateString("en-IN", options)}`;
   }
+
+  // Delivery window shown by the pincode checker: 2–4 days from today, with
+  // weekday names so it reads like a real ETA ("Tue, 2 Dec – Thu, 4 Dec").
+  function getDeliveryWindow() {
+    const today = new Date();
+    const format = (offset) => {
+      const date = new Date(today);
+      date.setDate(today.getDate() + offset);
+      return date.toLocaleDateString("en-IN", {
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+      });
+    };
+    return `${format(2)} – ${format(4)}`;
+  }
+
+  const checkDeliveryPincode = async (event) => {
+    event.preventDefault();
+    const digits = pincode.replace(/\D/g, "").slice(0, 6);
+
+    if (digits.length !== 6) {
+      setPincodeError("Enter a valid 6-digit pincode");
+      setPincodeStatus("idle");
+      setPincodeInfo(null);
+      return;
+    }
+
+    setPincodeError("");
+    setPincodeStatus("loading");
+    setPincodeInfo(null);
+
+    let place = { code: digits, city: "", state: "" };
+    try {
+      const response = await fetch(`${apiUrl}/api/pincode/${digits}`);
+      const data = await response.json();
+      if (data?.success) {
+        place = {
+          code: digits,
+          city: String(data.city || ""),
+          state: String(data.state || ""),
+        };
+      }
+    } catch {
+      // Address lookup is a nice-to-have; the charge and ETA below still apply.
+    }
+
+    setPincodeInfo(place);
+    setPincodeStatus("done");
+    try {
+      localStorage.setItem("dealroot_delivery_pincode", digits);
+    } catch {
+      /* ignore */
+    }
+  };
+
+  const pincodeDigits = pincode.replace(/\D/g, "");
+  const deliveryFee = Math.max(0, Number(storeSettings?.deliveryFee) || 0);
+  const hasFreeDelivery = Boolean(
+    storeSettings?.freeDelivery || product?.freeDelivery
+  );
+  const deliveryCharge = hasFreeDelivery ? 0 : deliveryFee;
 
   useEffect(() => {
     loadProduct();
@@ -410,13 +485,79 @@ export default function ProductDetails({
 
           {/* Side panel below the gallery keeps the left column full */}
           <div className="product-side-panel">
-            <div className="delivery-card">
+            <div className="delivery-card delivery-check-card">
               <div className="delivery-icon"><FiTruck size={20} /></div>
-              <div>
-                <div className="delivery-label">🚚 Delivery charges apply</div>
-                <div className="delivery-estimate">
-                  Estimated Delivery: <strong>{product.deliveryDate}</strong>
-                </div>
+              <div className="delivery-check-body">
+                <div className="delivery-label">Check delivery &amp; charges</div>
+
+                <form className="pincode-form" onSubmit={checkDeliveryPincode}>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="postal-code"
+                    maxLength={6}
+                    placeholder="Enter your pincode"
+                    aria-label="Delivery pincode"
+                    value={pincode}
+                    onChange={(event) => {
+                      const next = event.target.value
+                        .replace(/\D/g, "")
+                        .slice(0, 6);
+                      setPincode(next);
+                      setPincodeError("");
+                      setPincodeStatus("idle");
+                      setPincodeInfo(null);
+                    }}
+                  />
+                  <button
+                    type="submit"
+                    disabled={
+                      pincodeStatus === "loading" || pincodeDigits.length !== 6
+                    }
+                  >
+                    {pincodeStatus === "loading" ? "Checking…" : "Check"}
+                  </button>
+                </form>
+
+                {pincodeError && (
+                  <div className="pincode-error">{pincodeError}</div>
+                )}
+
+                {pincodeStatus === "done" && pincodeInfo && (
+                  <div className="pincode-result">
+                    <div className="pincode-place">
+                      {pincodeInfo.city
+                        ? `${pincodeInfo.city}${
+                            pincodeInfo.state ? `, ${pincodeInfo.state}` : ""
+                          } — ${pincodeInfo.code}`
+                        : `Delivering to ${pincodeInfo.code}`}
+                    </div>
+                    <div className="pincode-row">
+                      <span>Delivery charge</span>
+                      <strong
+                        className={
+                          deliveryCharge === 0 ? "pincode-free" : undefined
+                        }
+                      >
+                        {deliveryCharge === 0 ? "FREE" : `₹${deliveryCharge}`}
+                      </strong>
+                    </div>
+                    <div className="pincode-row">
+                      <span>Estimated delivery</span>
+                      <strong>{getDeliveryWindow()}</strong>
+                    </div>
+                    <div className="pincode-note">
+                      COD available · 7-day easy returns
+                    </div>
+                  </div>
+                )}
+
+                {pincodeStatus !== "done" && (
+                  <div className="delivery-estimate">
+                    Pincode daal kar delivery charge aur delivery date dekhein
+                    — no login needed.
+                  </div>
+                )}
               </div>
             </div>
 

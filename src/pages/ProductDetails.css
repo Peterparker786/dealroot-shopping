@@ -105,6 +105,10 @@
   margin-top: 24px;
 }
 
+.product-side-panel > * {
+  min-width: 0;
+}
+
 .product-side-panel .delivery-card {
   margin: 0;
 }
@@ -602,6 +606,118 @@
   font-weight: 600;
 }
 
+/* Pincode delivery checker (no login needed) */
+.delivery-check-card {
+  align-items: flex-start;
+}
+
+.delivery-check-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.pincode-form {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.pincode-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 14px;
+  letter-spacing: 1px;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.pincode-form input:focus {
+  border-color: var(--brand-400, #f472b6);
+  box-shadow: 0 0 0 3px rgba(226, 28, 72, 0.1);
+}
+
+.pincode-form button {
+  flex-shrink: 0;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--brand-600, #e21c48);
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+.pincode-form button:hover:not(:disabled) {
+  opacity: 0.9;
+}
+
+.pincode-form button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.pincode-error {
+  margin-top: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #b91c1c;
+}
+
+.pincode-result {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 12px;
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+  background: var(--neutral-50, #fafafa);
+}
+
+.pincode-place {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.pincode-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.pincode-row strong {
+  color: var(--text-primary);
+  font-weight: 700;
+  text-align: right;
+}
+
+.pincode-row strong.pincode-free {
+  color: #15803d;
+}
+
+.pincode-note {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 480px) {
+  .pincode-form button {
+    padding: 10px 12px;
+  }
+}
+
 /* ============================================================
    DESCRIPTION
    ============================================================ */
@@ -961,6 +1077,13 @@
     grid-template-columns: 1fr;
     gap: 40px;
     padding: 24px 18px 100px;
+  }
+
+  /* Keep single-column children inside the page instead of letting their
+     min-content width push the grid wider than the screen. */
+  .product-page > *,
+  .product-page-loading > * {
+    min-width: 0;
   }
 
   .product-left {

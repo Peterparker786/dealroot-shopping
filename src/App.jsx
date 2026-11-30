@@ -1178,6 +1178,7 @@ function App() {
       showToast={showToast}
       user={user}
       userToken={userToken}
+      storeSettings={storeSettings}
     />
   }
 />
