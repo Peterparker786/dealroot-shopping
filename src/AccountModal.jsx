@@ -323,7 +323,22 @@ export default function AccountModal({
   initialTab,
   suppressPostAuthRedirect = false,
 }) {
-  const [mode, setMode] = useState("login");
+  const [mode, setMode] = useState("otp");
+  const [loginCode, setLoginCode] = useState("");
+  const [loginCodeSent, setLoginCodeSent] = useState(false);
+  const [loginResendAt, setLoginResendAt] = useState(0);
+  const [loginNow, setLoginNow] = useState(Date.now());
+  useEffect(() => {
+    if (!isOpen || !loginResendAt) return;
+    const timer = window.setInterval(() => setLoginNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [isOpen, loginResendAt]);
+  const loginResendIn = Math.max(0, Math.ceil((loginResendAt - loginNow) / 1000));
+  useEffect(() => {
+    if (!isOpen) {
+      setLoginCode(""); setLoginCodeSent(false); setLoginResendAt(0); setMode("otp");
+    }
+  }, [isOpen]);
   const [tab, setTab] = useState("profile");
 
   // When the modal is opened from a deep link (e.g. the order-confirmation
@@ -578,6 +593,8 @@ export default function AccountModal({
 
   const changeMode = (nextMode) => {
     setMode(nextMode);
+    setLoginCode("");
+    setLoginCodeSent(false);
     setAuthForm(emptyAuthForm);
     setAuthError("");
   };
@@ -694,8 +711,46 @@ export default function AccountModal({
     }
   };
 
+  const submitLoginOtp = async (verify) => {
+    setAuthError("");
+    setSubmitting(true);
+    try {
+      const response = await fetch(`${apiUrl}/api/auth/login-otp/${verify ? "verify" : "request"}`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: authForm.email, ...(verify ? { otp: loginCode } : {}) }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (response.status === 409 && data.code === "PASSWORD_REQUIRED") {
+        setMode("login"); setLoginCode(""); setLoginCodeSent(false);
+        setAuthError(data.message || "Sign in with your existing password.");
+        captureEvent("checkout_auth_password_required", { checkout: Boolean(suppressPostAuthRedirect) });
+        return;
+      }
+      if (!response.ok) throw new Error(data.message || "Could not continue. Please try again.");
+      if (!verify) {
+        setLoginCodeSent(true); setLoginCode(""); setLoginNow(Date.now());
+        setLoginResendAt(Date.now() + 60000);
+        captureEvent("email_otp_requested", { checkout: Boolean(suppressPostAuthRedirect) });
+        return;
+      }
+      if (!data.token || !data.user) throw new Error("Could not sign in. Try again.");
+      onAuth(data.token, data.user);
+      captureEvent(data.created ? "sign_up" : "login", { method: "email_otp" });
+      captureEvent("email_otp_verified", { checkout: Boolean(suppressPostAuthRedirect) });
+      setLoginCode(""); setLoginCodeSent(false); setAuthForm(emptyAuthForm);
+      showToast?.(suppressPostAuthRedirect ? "Verified — continuing to checkout" : "Signed in successfully");
+      if (!suppressPostAuthRedirect) {
+        if (initialTab === "orders") setTab("orders");
+        else setTab("profile");
+      }
+    } catch (error) {
+      setAuthError(error instanceof TypeError ? "Could not connect. Please try again." : error.message);
+    } finally { setSubmitting(false); }
+  };
+
   const submitAuth = async (event) => {
     event.preventDefault();
+    if (mode === "otp") return submitLoginOtp(loginCodeSent);
     setAuthError("");
 
     try {
@@ -1408,17 +1463,20 @@ export default function AccountModal({
                 )}
 
                 <div className="auth-switch">
+                  <button type="button" className={mode === "otp" ? "active" : ""} disabled={submitting} onClick={() => changeMode("otp")}>Email OTP</button>
                   <button
                     type="button"
                     className={mode === "login" ? "active" : ""}
+                    disabled={submitting}
                     onClick={() => changeMode("login")}
                   >
-                    Log in
+                    Password
                   </button>
 
                   <button
                     type="button"
                     className={mode === "signup" ? "active" : ""}
+                    disabled={submitting}
                     onClick={() => changeMode("signup")}
                   >
                     Sign up
@@ -1453,10 +1511,20 @@ export default function AccountModal({
                     required
                     placeholder="you@example.com"
                     autoComplete="email"
+                    readOnly={mode === "otp" && loginCodeSent}
                   />
                 </label>
 
-                <label>
+                {mode === "otp" ? (
+                  <>
+                    <p>{loginCodeSent ? "Enter the 6-digit code sent to your email. Check spam if needed." : "New customers: verify your email to sign in without a password. Existing password accounts can use Password."}</p>
+                    {loginCodeSent && <>
+                      <label>Verification code<input name="loginCode" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required value={loginCode} onChange={(e) => setLoginCode(e.target.value.replace(/\D/g, ""))} /></label>
+                      <button type="button" disabled={submitting || loginResendIn > 0} onClick={() => submitLoginOtp(false)}>{loginResendIn > 0 ? `Resend in ${loginResendIn}s` : "Resend code"}</button>
+                      <button type="button" disabled={submitting} onClick={() => { setLoginCodeSent(false); setLoginCode(""); setAuthError(""); }}>Change email</button>
+                    </>}
+                  </>
+                ) : <label>
                   Password
 
                   <PasswordInput
@@ -1473,7 +1541,7 @@ export default function AccountModal({
                     }
                     aria-describedby={authError ? "account-auth-error" : undefined}
                   />
-                </label>
+                </label>}
 
                 {mode === "login" && (
                   <div
@@ -1525,6 +1593,7 @@ export default function AccountModal({
                 >
                   {submitting
                     ? "Please wait..."
+                    : mode === "otp" ? (loginCodeSent ? "Verify & continue" : "Send verification code")
                     : mode === "login"
                     ? "Log in"
                     : "Create account"}
