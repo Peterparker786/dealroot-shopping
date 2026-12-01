@@ -1,18 +1,29 @@
 import posthog from "posthog-js";
 import {
+  buildPurchaseEventId,
+  computeOrderRevenueValue,
+  extractCatalogItemId,
+  getMetaBrowserIds,
   initMetaPixel,
   setMetaPixelConsent,
   trackMetaEvent,
   trackMetaPageView,
 } from "./metaPixel";
 
+export {
+  buildPurchaseEventId,
+  computeOrderRevenueValue,
+  extractCatalogItemId,
+  getMetaBrowserIds,
+};
+
 // Product & ad analytics for the shopping journey (pageview → view product →
 // add to cart → checkout → order). Keys live in VITE_POSTHOG_KEY and
 // VITE_META_PIXEL_ID so nothing secret is committed; without them each
 // provider stays off as a safe no-op.
-const POSTHOG_KEY = import.meta.env.VITE_POSTHOG_KEY || "";
+const POSTHOG_KEY = import.meta.env?.VITE_POSTHOG_KEY || "";
 const POSTHOG_HOST =
-  import.meta.env.VITE_POSTHOG_HOST || "https://us.i.posthog.com";
+  import.meta.env?.VITE_POSTHOG_HOST || "https://us.i.posthog.com";
 
 // A visitor who opted out (or enabled Do Not Track) must stay untracked across
 // reloads, so the choice is kept in localStorage.

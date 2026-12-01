@@ -4,6 +4,11 @@ import {
   INDIAN_STATES,
   CITIES_BY_STATE,
 } from "./utils/indianAddressData";
+import {
+  captureEvent,
+  extractCatalogItemId,
+  getMetaBrowserIds,
+} from "./utils/analytics";
 import "./CouponCheckout.css";
 
 const emptyDeliveryForm = {
@@ -67,7 +72,9 @@ function CheckoutModal({
   isOpen,
   onClose,
   cart = [],
-  setCart,
+  isBuyNow = false,
+  savedCartCount = 0,
+  availableCoupons = [],
   showToast,
   // Admin-configured delivery charge (App fetches it from the backend); the
   // backend re-applies the same number when it prices the order.
@@ -94,6 +101,8 @@ function CheckoutModal({
   // disappears after 2.4 seconds.
   const [paymentNotice, setPaymentNotice] = useState("");
   const paymentFailedRef = useRef(false);
+  const checkoutTrackedRef = useRef(false);
+  const paymentInfoTrackedRef = useRef("");
   const [selectedState, setSelectedState] = useState(null);
 const [selectedCity, setSelectedCity] = useState(null);
   const [pincodeLookupLoading, setPincodeLookupLoading] = useState(false);
@@ -109,7 +118,6 @@ const [selectedCity, setSelectedCity] = useState(null);
   });
   const [discountAmount, setDiscountAmount] = useState(0);
   const [appliedCouponModes, setAppliedCouponModes] = useState(["cod", "prepaid"]);
-  const [availableCoupons] = useState([]);
 
   // Which payment methods a coupon accepts. The backend now returns
   // `paymentModes` on the coupon, and treats anything missing (coupons
@@ -355,6 +363,34 @@ const autoCashback =
     : 0;
   const totalPayable = orderSubtotal + deliveryFee;
 
+  useEffect(() => {
+    if (!isOpen) {
+      checkoutTrackedRef.current = false;
+      paymentInfoTrackedRef.current = "";
+      return;
+    }
+
+    if (placedOrder || !paidCartItems.length || checkoutTrackedRef.current) {
+      return;
+    }
+
+    checkoutTrackedRef.current = true;
+    const itemCount = paidCartItems.reduce(
+      (sum, item) => sum + (Number(item?.quantity) || 1),
+      0
+    );
+    captureEvent("checkout_started", {
+      itemCount,
+      value: totalPayable,
+      currency: "INR",
+      items: paidCartItems.map((item) => ({
+        id: extractCatalogItemId(item),
+        quantity: Number(item?.quantity) || 1,
+        price: Number(item?.price) || 0,
+      })),
+    });
+  }, [isOpen, placedOrder, paidCartItems, totalPayable]);
+
 const remainingCod =
   paymentMethod === "cod"
     ? totalPayable - deliveryFee
@@ -410,8 +446,10 @@ const finalRemainingCod = Math.max(0, remainingCod);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [paymentMethod, appliedCoupon, appliedCouponModes]);
 
-  const applyCoupon = async () => {
-  const code = couponInput.trim().toUpperCase();
+  const applyCoupon = async (codeOverride) => {
+  const rawCode =
+    typeof codeOverride === "string" ? codeOverride : couponInput;
+  const code = rawCode.trim().toUpperCase();
   if (!code) {
     setAppliedCoupon("");
     setDiscountAmount(0);
@@ -464,7 +502,7 @@ const finalRemainingCod = Math.max(0, remainingCod);
 
     setCouponMessage({
       type: "success",
-      text: `Coupon applied! You'll earn ₹${data.discount} cashback in your wallet once this order is delivered.`,
+      text: `${code} applied! Pay full order total now and earn ₹${data.discount} cashback in your DEALROOT Wallet after delivery (replaces 5% auto-cashback).`,
     });
 
   } catch (err) {
@@ -659,6 +697,7 @@ const orderPayload = {
     paymentMethod === "online"
       ? "razorpay"
       : "cod",
+  metaTracking: getMetaBrowserIds(),
 };
 
     const requestHeaders = {
@@ -710,6 +749,43 @@ const orderPayload = {
         throw new Error(
           createData.message || "Could not start secure payment"
         );
+      }
+
+      const paymentTrackingKey = String(
+        createData.razorpayOrderId ||
+          createData.order?.orderNumber ||
+          createData.orderNumber ||
+          ""
+      ).trim();
+
+      if (
+        paymentTrackingKey &&
+        paymentInfoTrackedRef.current !== paymentTrackingKey
+      ) {
+        paymentInfoTrackedRef.current = paymentTrackingKey;
+        const resolvedPaymentType =
+          paymentMethod === "cod"
+            ? payableNow > 0
+              ? "partial_cod"
+              : "cod"
+            : payableNow > 0
+            ? "razorpay"
+            : "wallet";
+        const paidCount = paidCartItems.reduce(
+          (sum, item) => sum + (Number(item?.quantity) || 1),
+          0
+        );
+        captureEvent("add_payment_info", {
+          paymentType: resolvedPaymentType,
+          value: Math.max(0, totalPayable - walletDeduction),
+          itemCount: paidCount || 1,
+          currency: "INR",
+          items: paidCartItems.map((item) => ({
+            id: extractCatalogItemId(item),
+            quantity: Number(item?.quantity) || 1,
+            price: Number(item?.price) || 0,
+          })),
+        });
       }
 
       // Free delivery + COD, or a wallet-only online order with free delivery,
@@ -918,8 +994,15 @@ const razorpayCheckout = new window.Razorpay({
       <section className="checkout-modal">
         <header className="checkout-header">
           <div>
-            <span className="eyebrow blue">SECURE CHECKOUT</span>
+            <span className="eyebrow blue">
+              {isBuyNow ? "EXPRESS BUY NOW" : "SECURE CHECKOUT"}
+            </span>
             <h2>Complete your order</h2>
+            {isBuyNow && savedCartCount > 0 && (
+              <small style={{ color: "#475569", display: "block", marginTop: 2 }}>
+                Ordering this item directly — your {savedCartCount} saved bag item{savedCartCount === 1 ? "" : "s"} will stay safe.
+              </small>
+            )}
           </div>
 
           <button
@@ -1228,10 +1311,12 @@ const razorpayCheckout = new window.Razorpay({
 
 {availableCoupons.length > 0 && (
   <div className="available-coupons">
-    <h4>🏷 Available Offers</h4>
+    <h4>🏷 Available Wallet Cashback Offers</h4>
 
     {[...availableCoupons]
   .sort((a, b) => {
+    if (a.code === "DEAL80" && b.code !== "DEAL80") return -1;
+    if (b.code === "DEAL80" && a.code !== "DEAL80") return 1;
     const aValue =
       a.discountType === "percentage"
         ? a.discountValue * orderSubtotal
@@ -1245,13 +1330,21 @@ const razorpayCheckout = new window.Razorpay({
     return bValue - aValue;
   })
   .map((coupon, index) => {
-      const eligible = orderSubtotal >= coupon.minimumOrder;
+      const minOrder = Number(coupon.minimumOrder) || 0;
+      const meetsMinimum = orderSubtotal >= minOrder;
+      const allowedModes = couponModes(coupon);
+      const currentMode = paymentMethod === "cod" ? "cod" : "prepaid";
+      const meetsPaymentMode = allowedModes.includes(currentMode);
+      const eligible = meetsMinimum && meetsPaymentMode;
+      const onlyOnline =
+        allowedModes.length === 1 && allowedModes[0] === "prepaid";
+      const onlyCod = allowedModes.length === 1 && allowedModes[0] === "cod";
 
       return (
-        <div className="coupon-card" key={coupon._id}>
+        <div className="coupon-card" key={coupon._id || coupon.code}>
           <div className="coupon-details">
 
-  {index === 0 && (
+  {(coupon.code === "DEAL80" || index === 0) && (
     <span className="best-offer-badge">
       ⭐ Best Offer
     </span>
@@ -1263,12 +1356,13 @@ const razorpayCheckout = new window.Razorpay({
 
             <div className="coupon-discount">
               {coupon.discountType === "percentage"
-                ? `${coupon.discountValue}% CASHBACK`
-                : `₹${coupon.discountValue} CASHBACK`}
+                ? `${coupon.discountValue}% WALLET CASHBACK`
+                : `₹${coupon.discountValue} WALLET CASHBACK`}
             </div>
 
             <small>
-              Min Order ₹{coupon.minimumOrder}
+              {minOrder > 0 ? `Min Order ₹${minOrder}` : "No minimum order"}
+              {onlyOnline ? " · Online pay only" : onlyCod ? " · COD only" : ""}
             </small>
 
             {coupon.maximumDiscount > 0 && (
@@ -1276,22 +1370,42 @@ const razorpayCheckout = new window.Razorpay({
                 Max Cashback ₹{coupon.maximumDiscount}
               </small>
             )}
+
+            {!meetsMinimum && (
+              <small style={{ color: "#b45309", fontWeight: 600 }}>
+                Add ₹{minOrder - orderSubtotal} more to unlock
+              </small>
+            )}
+            {meetsMinimum && !meetsPaymentMode && (
+              <small style={{ color: "#b45309", fontWeight: 600 }}>
+                {onlyOnline
+                  ? "Select Pay online to apply"
+                  : "Select Cash on Delivery to apply"}
+              </small>
+            )}
           </div>
 
           {appliedCoupon === coupon.code ? (
-            <button className="coupon-applied" disabled>
+            <button type="button" className="coupon-applied" disabled>
               ✓ Applied
             </button>
           ) : (
             <button
+              type="button"
               className="coupon-apply"
-              disabled={!eligible}
+              disabled={!eligible || isSubmitting}
               onClick={() => {
                 setCouponInput(coupon.code);
-                setTimeout(() => applyCoupon(), 100);
+                applyCoupon(coupon.code);
               }}
             >
-              {eligible ? "Apply" : "Not Eligible"}
+              {eligible
+                ? "Apply"
+                : !meetsPaymentMode
+                ? onlyOnline
+                  ? "Online Only"
+                  : "COD Only"
+                : "Not Eligible"}
             </button>
           )}
         </div>
@@ -1353,18 +1467,22 @@ const razorpayCheckout = new window.Razorpay({
                   {couponMessage.text}
                 </p>
               )}
+
+              <small className="coupon-help">
+                Pay full order amount at checkout — cashback is credited to your DEALROOT Wallet after delivery and replaces the 5% auto-cashback.
+              </small>
             </div>
 
             {couponDiscount > 0 && (
               <div className="checkout-item coupon-discount-row">
-                <span>🎉 {appliedCoupon} cashback (after delivery)</span>
+                <span>🎉 {appliedCoupon} wallet cashback (after delivery)</span>
                 <b>+₹{couponDiscount}</b>
               </div>
             )}
 
             {autoCashback > 0 && (
               <div className="checkout-item coupon-discount-row">
-                <span>🎉 5% cashback (after delivery)</span>
+                <span>🎉 5% auto wallet cashback (after delivery)</span>
                 <b>+₹{autoCashback}</b>
               </div>
             )}

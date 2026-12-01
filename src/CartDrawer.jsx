@@ -1,4 +1,5 @@
 import { optimizeImage } from "./utils/cloudinary";
+import { captureEvent } from "./utils/analytics";
 
 function CartDrawer({
   isOpen,
@@ -7,6 +8,7 @@ function CartDrawer({
   setCart,
   showToast,
   onCheckout,
+  availableCoupons = [],
   deliveryFee = 0,
   freeDeliveryThreshold = 999,
 }) {
@@ -24,28 +26,47 @@ function CartDrawer({
   );
   const cartTotal = subtotal + delivery;
 
+  const totalItems = cart.reduce(
+    (sum, item) => sum + (Number(item.quantity) || 1),
+    0
+  );
+
   // Free-gift selection now happens at checkout only (CheckoutModal.jsx) —
   // this drawer just shows the picked gift as a line item, if any.
 
   const updateQuantity = (id, change) => {
-  setCart((currentCart) =>
-    currentCart
-      .map((item) => {
-        if (item.id !== id) return item;
+    const targetItem = cart.find((item) => item.id === id);
+    if (!targetItem) return;
 
-        const nextQuantity = item.quantity + change;
+    const currentQty = Number(targetItem.quantity) || 1;
+    const stockLimit = Number(targetItem.stock);
+    const maxQty = Number.isFinite(stockLimit) ? stockLimit : Infinity;
+    const nextQty = Math.max(0, Math.min(currentQty + change, maxQty));
+    const addedQty = nextQty - currentQty;
 
-        return {
-          ...item,
-          quantity: Math.max(
-            0,
-            Math.min(nextQuantity, item.stock)
-          ),
-        };
-      })
-      .filter((item) => item.quantity > 0)
-  );
-};
+    setCart((currentCart) =>
+      currentCart
+        .map((item) => {
+          if (item.id !== id) return item;
+          return {
+            ...item,
+            quantity: Math.max(0, Math.min(item.quantity + change, maxQty)),
+          };
+        })
+        .filter((item) => item.quantity > 0)
+    );
+
+    if (addedQty > 0 && !targetItem.isFreeGift) {
+      captureEvent("add_to_cart", {
+        productId: targetItem.id || targetItem._id,
+        productName: targetItem.name || targetItem.title,
+        category: targetItem.category,
+        price: Number(targetItem.price) || 0,
+        quantity: addedQty,
+        currency: "INR",
+      });
+    }
+  };
 
   const removeItem = (id) => {
     setCart((currentCart) => currentCart.filter((item) => item.id !== id));
@@ -183,20 +204,54 @@ function CartDrawer({
 
 <div className="cart-total">
 
-  <span>Total ({cart.length} Items)</span>
+  <span>Total ({totalItems} {totalItems === 1 ? "Item" : "Items"})</span>
 
   <strong>₹{cartTotal}</strong>
 
 </div>
-              {subtotal > 0 && (
-                <div
-                  className={`cart-cashback-nudge${subtotal >= 500 ? " unlocked" : ""}`}
-                >
-                  {subtotal >= 500
-                    ? "🎉 5% cashback unlocked — added to your wallet after delivery."
-                    : `Add ₹${500 - subtotal} more to get 5% cashback on your order.`}
-                </div>
-              )}
+              {subtotal > 0 && (() => {
+                const activePromos = Array.isArray(availableCoupons)
+                  ? availableCoupons
+                  : [];
+                const eligiblePromos = activePromos.filter(
+                  (c) => subtotal >= (Number(c.minimumOrder) || 0)
+                );
+                const topPromo =
+                  eligiblePromos.find((c) => c.code === "DEAL80") ||
+                  eligiblePromos[0];
+                const nextPromo = activePromos
+                  .filter((c) => subtotal < (Number(c.minimumOrder) || 0))
+                  .sort((a, b) => a.minimumOrder - b.minimumOrder)[0];
+                const autoUnlocked = subtotal >= 500;
+                const formatReward = (c) =>
+                  c.discountType === "percentage"
+                    ? `${c.discountValue}%`
+                    : `₹${c.discountValue}`;
+
+                let message = "";
+                let unlocked = autoUnlocked || Boolean(topPromo);
+
+                if (topPromo) {
+                  message = `🎟️ Code ${topPromo.code} eligible at checkout — earn ${formatReward(topPromo)} wallet cashback after delivery${
+                    autoUnlocked ? " (replaces 5% auto-cashback)" : ""
+                  }.`;
+                } else if (autoUnlocked) {
+                  message =
+                    "🎉 5% auto wallet cashback unlocked after delivery (unless a coupon is applied).";
+                } else if (nextPromo) {
+                  message = `Add ₹${Number(nextPromo.minimumOrder) - subtotal} more to unlock ${nextPromo.code} (${formatReward(nextPromo)} wallet cashback) or ₹${500 - subtotal} more for 5% auto-cashback.`;
+                } else {
+                  message = `Add ₹${500 - subtotal} more for 5% auto wallet cashback after delivery (or apply an eligible coupon at checkout).`;
+                }
+
+                return (
+                  <div
+                    className={`cart-cashback-nudge${unlocked ? " unlocked" : ""}`}
+                  >
+                    {message}
+                  </div>
+                );
+              })()}
 
               {subtotal > 0 && (
                 <div

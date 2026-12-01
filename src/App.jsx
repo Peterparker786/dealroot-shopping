@@ -98,8 +98,11 @@ import {
   saveStoredCategories,
 } from "./utils/categories";
 import {
+  buildPurchaseEventId,
   captureEvent,
   capturePageview,
+  computeOrderRevenueValue,
+  extractCatalogItemId,
   identifyUser,
   resetAnalytics,
 } from "./utils/analytics";
@@ -227,6 +230,9 @@ function App() {
   const [cartOpen, setCartOpen] = useState(false);
   const [wishlistOpen, setWishlistOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [buyNowItems, setBuyNowItems] = useState(null);
+  const [pendingCheckoutMode, setPendingCheckoutMode] = useState("");
+  const [availableCoupons, setAvailableCoupons] = useState([]);
   const [accountOpen, setAccountOpen] = useState(false);
   const [accountTab, setAccountTab] = useState("profile");
   const [checkoutMounted, setCheckoutMounted] = useState(false);
@@ -385,6 +391,18 @@ function App() {
     // Identify right after login/signup so checkout and order events belong to
     // the customer instead of an anonymous visitor.
     identifyUser(nextUser);
+
+    if (pendingCheckoutMode) {
+      const mode = pendingCheckoutMode;
+      setPendingCheckoutMode("");
+      setAccountOpen(false);
+      if (
+        (mode === "buy_now" && buyNowItems?.length) ||
+        (mode === "cart" && cart.length > 0)
+      ) {
+        setCheckoutOpen(true);
+      }
+    }
   };
 
   useEffect(() => {
@@ -395,6 +413,7 @@ function App() {
       }
       const onPopState = () => {
         setCheckoutOpen(false);
+        setBuyNowItems(null);
       };
       window.addEventListener("popstate", onPopState);
       return () => {
@@ -405,6 +424,7 @@ function App() {
 
   const closeCheckout = () => {
     setCheckoutOpen(false);
+    setBuyNowItems(null);
     if (window.history.state?.dealrootModal === "checkout") {
       window.history.back();
     }
@@ -737,9 +757,21 @@ function App() {
 
   const addToCart = (product, quantity = 1) => {
   const qty = Math.max(1, Number(quantity) || 1);
+  const stockLimit = Number(product.stock);
 
-  if (product.stock <= 0) {
+  if (stockLimit <= 0) {
     showToast("This product is currently out of stock");
+    return;
+  }
+
+  const existingInCart = cart.find((item) => item.id === product.id);
+  const availableToAdd = Number.isFinite(stockLimit)
+    ? Math.max(0, stockLimit - (existingInCart?.quantity || 0))
+    : qty;
+  const addedQty = Math.min(qty, availableToAdd);
+
+  if (addedQty <= 0) {
+    showToast(`Only ${product.stock} item(s) available`);
     return;
   }
 
@@ -782,7 +814,7 @@ function App() {
     productName: product.name,
     category: product.category,
     price: Number(product.price) || 0,
-    quantity: qty,
+    quantity: addedQty,
     currency: "INR",
   });
 
@@ -791,6 +823,34 @@ function App() {
     onClick: () => setCartOpen(true),
   });
 };
+
+  // Express Buy Now: opens Checkout directly for the chosen product & quantity
+  // without altering or clearing the customer's existing saved cart.
+  const buyNow = (product, quantity = 1) => {
+    const stockLimit = Number(product?.stock);
+    if (!product || (Number.isFinite(stockLimit) && stockLimit <= 0)) {
+      showToast("This product is currently out of stock");
+      return;
+    }
+
+    const qty = Math.max(1, Number(quantity) || 1);
+    const finalQty = Number.isFinite(stockLimit)
+      ? Math.min(qty, stockLimit)
+      : qty;
+
+    setBuyNowItems([{ ...product, quantity: finalQty }]);
+    setCartOpen(false);
+
+    if (!user || !userToken) {
+      setPendingCheckoutMode("buy_now");
+      showToast("Please login to place your order.");
+      setAccountTab("login");
+      setAccountOpen(true);
+      return;
+    }
+
+    setCheckoutOpen(true);
+  };
 
   const toggleWishlist = (product) => {
     if (!user) {
@@ -949,23 +1009,52 @@ function App() {
     // from the summary the customer is looking at.
   }, [checkoutOpen]);
 
-  const cartCount = cart.reduce((total, item) => total + item.quantity, 0);
-  const cartSubtotal = cart.reduce(
-    (total, item) => total + item.price * item.quantity,
-    0
-  );
-  const paidCartItems = cart.filter((item) => !item.isFreeGift);
-  const cartShipsFree =
-    paidCartItems.length > 0 &&
-    paidCartItems.every((item) => item.freeDelivery === true);
-  // Free delivery at ₹999+, or when every paid item ships free on its own.
-  const cartDelivery =
-    cartSubtotal === 0 ||
-    cartShipsFree ||
-    cartSubtotal >= storeSettings.freeDeliveryThreshold
-      ? 0
-      : storeSettings.deliveryFee;
-  const cartTotal = cartSubtotal + cartDelivery;
+  useEffect(() => {
+    let active = true;
+    const headers = userToken ? { Authorization: `Bearer ${userToken}` } : {};
+
+    fetch(`${API_URL}/api/coupons/available`, { headers })
+      .then((response) => response.json())
+      .then((data) => {
+        if (!active || !data?.success || !Array.isArray(data.coupons)) return;
+        setAvailableCoupons(data.coupons);
+      })
+      .catch(() => {
+        // Keep existing coupons list; Checkout still validates manually entered codes.
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [userToken, checkoutOpen]);
+
+  const computeTotalsForItems = (items = []) => {
+    const list = Array.isArray(items) ? items : [];
+    const count = list.reduce((total, item) => total + (Number(item?.quantity) || 0), 0);
+    const subtotal = list.reduce(
+      (total, item) => total + (Number(item?.price) || 0) * (Number(item?.quantity) || 0),
+      0
+    );
+    const paidItems = list.filter((item) => !item.isFreeGift);
+    const shipsFree =
+      paidItems.length > 0 &&
+      paidItems.every((item) => item.freeDelivery === true);
+    const delivery =
+      subtotal === 0 ||
+      shipsFree ||
+      subtotal >= storeSettings.freeDeliveryThreshold
+        ? 0
+        : storeSettings.deliveryFee;
+    return { count, subtotal, delivery, total: subtotal + delivery };
+  };
+
+  const { count: cartCount, delivery: cartDelivery } =
+    computeTotalsForItems(cart);
+
+  const isBuyNowCheckout = Boolean(buyNowItems?.length);
+  const activeCheckoutItems = isBuyNowCheckout ? buyNowItems : cart;
+  const { count: activeCheckoutCount, total: activeCheckoutTotal } =
+    computeTotalsForItems(activeCheckoutItems);
 
   if (isAdminPage) {
     return (
@@ -1015,6 +1104,7 @@ function App() {
           cart={cart}
           setCart={setCart}
           showToast={showToast}
+          availableCoupons={availableCoupons}
             deliveryFee={cartDelivery}
             freeDeliveryThreshold={storeSettings.freeDeliveryThreshold}
           onCheckout={() => {
@@ -1022,26 +1112,18 @@ function App() {
               showToast("Your cart is empty");
               return;
             }
+            setBuyNowItems(null);
             // Orders need an account: wallets, My Orders and prepaid payment
             // all hang off the signed-in customer. Send guests to sign in
             // first instead of letting them fill a checkout they cannot use.
             if (!user || !userToken) {
+              setPendingCheckoutMode("cart");
               showToast("Please login to place your order.");
               setCartOpen(false);
               setAccountTab("login");
               setAccountOpen(true);
               return;
             }
-            captureEvent("checkout_started", {
-              itemCount: cartCount,
-              value: cartTotal,
-              currency: "INR",
-              items: cart.map((item) => ({
-                id: item.id || item._id,
-                quantity: item.quantity,
-                price: Number(item.price) || 0,
-              })),
-            });
             setCartOpen(false);
             setCheckoutOpen(true);
           }}
@@ -1063,10 +1145,12 @@ function App() {
           <CheckoutModal
             isOpen={checkoutOpen}
             onClose={closeCheckout}
-            cart={cart}
-            setCart={setCart}
+            cart={activeCheckoutItems}
+            isBuyNow={isBuyNowCheckout}
+            savedCartCount={cartCount}
+            availableCoupons={availableCoupons}
             products={products}
-            total={cartTotal}
+            total={activeCheckoutTotal}
             storeDeliveryFee={storeSettings.deliveryFee}
             freeDeliveryThreshold={storeSettings.freeDeliveryThreshold}
             showToast={showToast}
@@ -1075,28 +1159,33 @@ function App() {
             userToken={userToken}
             onProfileUpdated={setUser}
             onOrderPlaced={(order) => {
-              const orderItems = order?.items?.length ? order.items : cart;
+              const orderItems = (
+                order?.items?.length ? order.items : activeCheckoutItems
+              ).filter((item) => !item?.freeGift && !item?.isFreeGift);
               const orderItemCount = orderItems.reduce(
                 (sum, item) => sum + (Number(item?.quantity) || 1),
                 0
               );
+              const orderNumber = String(
+                order?.orderNumber || order?._id || ""
+              ).trim();
               captureEvent("order_placed", {
-                orderNumber: order?.orderNumber || order?._id || "",
-                itemCount: orderItemCount || cartCount,
-                value: Number(order?.totalAmount ?? cartTotal) || 0,
+                orderNumber,
+                eventId: buildPurchaseEventId(orderNumber),
+                itemCount: orderItemCount || activeCheckoutCount,
+                value: computeOrderRevenueValue(order, activeCheckoutTotal),
                 currency: "INR",
                 items: orderItems.map((item) => ({
-                  id:
-                    item?.id ||
-                    item?._id ||
-                    item?.product?._id ||
-                    item?.product ||
-                    "",
+                  id: extractCatalogItemId(item),
                   quantity: Number(item?.quantity) || 1,
                   price: Number(item?.price) || 0,
                 })),
               });
-              setCart([]);
+              // Preserve the customer's existing shopping bag after an express
+              // Buy Now order; clear cart only when checking out from Cart.
+              if (!isBuyNowCheckout) {
+                setCart([]);
+              }
               loadProducts();
             }}
             deliveryLocation={deliveryLocation}
@@ -1108,7 +1197,13 @@ function App() {
         <Suspense fallback={null}>
           <AccountModal
             isOpen={accountOpen}
-            onClose={() => setAccountOpen(false)}
+            onClose={() => {
+              setAccountOpen(false);
+              setPendingCheckoutMode("");
+              if (!checkoutOpen) {
+                setBuyNowItems(null);
+              }
+            }}
             apiUrl={API_URL}
             user={user}
             token={userToken}
@@ -1117,6 +1212,7 @@ function App() {
             onUserUpdated={setUser}
             showToast={showToast}
             initialTab={accountTab}
+            suppressPostAuthRedirect={Boolean(pendingCheckoutMode)}
           />
         </Suspense>
       )}
@@ -1217,6 +1313,7 @@ function App() {
     <ProductDetails
       apiUrl={API_URL}
       addToCart={addToCart}
+      buyNow={buyNow}
       toggleWishlist={toggleWishlist}
       wishlist={wishlist}
       fallbackImage={fallbackImage}

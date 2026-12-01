@@ -34,6 +34,7 @@ function AmazonAccordion({ title, open, onToggle, children }) {
 export default function ProductDetails({
   apiUrl,
   addToCart,
+  buyNow,
   toggleWishlist,
   wishlist,
   fallbackImage,
@@ -661,12 +662,12 @@ export default function ProductDetails({
               className="buy-now-btn"
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
-              onClick={() => addToCart(product, quantity)}
+              onClick={() => (buyNow ? buyNow(product, quantity) : addToCart(product, quantity))}
               disabled={product.stock <= 0}
             >
               <FiShoppingBag size={18} />
               BUY NOW
-              <span>Get it delivered to your doorstep</span>
+              <span>Instant Checkout — keeps cart saved</span>
             </motion.button>
 
             <motion.button

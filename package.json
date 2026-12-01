@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --test scripts/test-meta-pixel.mjs",
+    "test:e2e": "node scripts/test-meta-pixel-e2e.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.7",

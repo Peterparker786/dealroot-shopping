@@ -321,6 +321,7 @@ export default function AccountModal({
   onUserUpdated,
   showToast,
   initialTab,
+  suppressPostAuthRedirect = false,
 }) {
   const [mode, setMode] = useState("login");
   const [tab, setTab] = useState("profile");
@@ -738,6 +739,7 @@ export default function AccountModal({
         throw new Error(errorMessage);
       }
 
+      const shouldResumeCheckout = suppressPostAuthRedirect;
       onAuth(data.token, data.user);
 
       // Top of the onboarding funnel: App identifies the customer, this marks
@@ -747,6 +749,15 @@ export default function AccountModal({
       });
       setAuthForm(emptyAuthForm);
       setAuthError?.("");
+
+      if (shouldResumeCheckout) {
+        showToast?.(
+          mode === "login"
+            ? "Login successful — continuing to checkout"
+            : "Account created — continuing to checkout"
+        );
+        return;
+      }
 
       if (mode === "login") {
         if (initialTab === "orders") {
