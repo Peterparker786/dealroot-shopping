@@ -31,6 +31,7 @@ import {
 import "./AdminPanel.css";
 import { optimizeImage } from "./utils/cloudinary";
 import DropshipProductTab from "./admin/DropshipProductTab";
+import BusinessCentre from "./admin/BusinessCentre";
 
 const orderStatuses = [
   "placed",
@@ -127,6 +128,7 @@ const emptyManualOrderForm = {
 
 const adminTabs = [
   { id: "dashboard", label: "Dashboard", icon: FiHome },
+  { id: "business-centre", label: "AI Business Centre", icon: FiZap },
   { id: "products", label: "Products", icon: FiPackage },
   { id: "dropship", label: "Dropship Product Add", icon: FiTruck },
   { id: "orders", label: "Orders", icon: FiShoppingBag },
@@ -2448,6 +2450,8 @@ function AdminPanel({
 
         <main className="admin-content">
           {/* ===================== DASHBOARD ===================== */}
+          {tab === "business-centre" && <BusinessCentre apiUrl={apiUrl} token={token} />}
+
           {tab === "dashboard" && (
             <div className="admin-dash">
               <section className="admin-welcome">
