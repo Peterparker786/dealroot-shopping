@@ -9,6 +9,8 @@ function CartDrawer({
   showToast,
   onCheckout,
   availableCoupons = [],
+  products = [],
+  onAddProduct,
   deliveryFee = 0,
   freeDeliveryThreshold = 999,
 }) {
@@ -25,6 +27,13 @@ function CartDrawer({
     Math.round((subtotal / threshold) * 100)
   );
   const cartTotal = subtotal + delivery;
+  const cartIds = new Set(cart.map(item => String(item.id)));
+  const brands = new Set(cart.map(item => item.brand).filter(Boolean));
+  const categories = new Set(cart.map(item => item.category).filter(Boolean));
+  const suggestions = (Array.isArray(products) ? products : [])
+    .filter(p => p.id && !cartIds.has(String(p.id)) && Number(p.stock) > 0 && Number(p.price) > 0 && Number(p.price) <= 199 && !p.isFreeGift && !p.isDropship)
+    .sort((a,b) => (Number(brands.has(b.brand))*2 + Number(categories.has(b.category))) - (Number(brands.has(a.brand))*2 + Number(categories.has(a.category))) || Number(a.price)-Number(b.price))
+    .slice(0, 3);
 
   const totalItems = cart.reduce(
     (sum, item) => sum + (Number(item.quantity) || 1),
@@ -196,7 +205,7 @@ function CartDrawer({
                 <b>₹{subtotal}</b>
               </div>
               <div>
-  <span>Delivery</span>
+  <span>Estimated delivery</span>
   <b className={delivery === 0 ? "cart-free-delivery" : undefined}>
     {subtotal === 0 ? "—" : delivery === 0 ? "FREE" : `₹${delivery}`}
   </b>
@@ -281,6 +290,19 @@ function CartDrawer({
               <button className="primary-button checkout-button" onClick={checkout}>
                 Proceed to checkout
               </button>
+
+              {onAddProduct && suggestions.length > 0 && (
+                <section aria-label="Add more favourites" style={{ marginTop: 12 }}>
+                  <h3 style={{ fontSize: 14, margin: "0 0 8px" }}>Add more favourites under ₹200</h3>
+                  {suggestions.map(p => (
+                    <div key={p.id} style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 8 }}>
+                      <img src={optimizeImage(p.image, 100)} alt="" loading="lazy" width="44" height="44" style={{ objectFit: "contain" }} />
+                      <span style={{ flex: 1, fontSize: 12 }}>{p.name} <b>₹{p.price}</b></span>
+                      <button type="button" onClick={() => { captureEvent("cart_recommendation_clicked", { productId: p.id, price: Number(p.price), currency: "INR" }); onAddProduct(p, 1); }} aria-label={`Add ${p.name} to cart`}>+ Add</button>
+                    </div>
+                  ))}
+                </section>
+              )}
 
               <div className="cart-trust-badges">
                 <div className="cart-trust-row">
