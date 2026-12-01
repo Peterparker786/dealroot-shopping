@@ -79,7 +79,7 @@ function CheckoutModal({
   // Admin-configured delivery charge (App fetches it from the backend); the
   // backend re-applies the same number when it prices the order.
   storeDeliveryFee = 59,
-  freeDeliveryThreshold = 999,
+  freeDeliveryThreshold = 495,
   onOrderPlaced,
   apiUrl,
   user,
@@ -331,13 +331,13 @@ useEffect(() => {
     paidCartItems.length > 0 &&
     paidCartItems.every((item) => item.freeDelivery === true);
   const checkoutFreeDeliveryThreshold =
-    Number(freeDeliveryThreshold) || 999;
+    Number(freeDeliveryThreshold) || 495;
   const freeDeliveryUnlocked =
     orderSubtotal >= checkoutFreeDeliveryThreshold;
   const deliveryFee =
-    orderSubtotal === 0 || cartShipsFree || freeDeliveryUnlocked
-      ? 0
-      : storeDeliveryFee;
+    orderSubtotal === 0 ? 0 : paymentMethod === "cod" ? 79 :
+    cartShipsFree || freeDeliveryUnlocked || storeDeliveryFee === 0 ? 0 :
+    orderSubtotal >= 299 ? 19 : orderSubtotal >= 199 ? 39 : 49;
   const deliveryLabel = deliveryFee === 0 ? "FREE" : `₹${deliveryFee}`;
   const freeDeliveryProgress = Math.min(
     100,
@@ -1294,14 +1294,14 @@ const razorpayCheckout = new window.Razorpay({
               <b>{deliveryLabel}</b>
             </div>
 
-            {orderSubtotal > 0 && !cartShipsFree && (
+            {orderSubtotal > 0 && paymentMethod !== "cod" && !cartShipsFree && (
               <div
                 className={`checkout-free-delivery${freeDeliveryUnlocked ? " unlocked" : ""}`}
               >
                 <div className="checkout-free-delivery-copy">
                   {freeDeliveryUnlocked
-                    ? "🎉 FREE delivery unlocked"
-                    : `Add ₹${remainingForFreeDelivery} more items to get FREE delivery`}
+                    ? "🎉 FREE prepaid delivery unlocked"
+                    : `Add ₹${remainingForFreeDelivery} more items to get FREE prepaid delivery`}
                 </div>
                 <div className="checkout-free-delivery-track" aria-hidden="true">
                   <span style={{ width: `${freeDeliveryProgress}%` }} />
