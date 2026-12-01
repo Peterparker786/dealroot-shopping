@@ -843,7 +843,7 @@ function App() {
 
     if (!user || !userToken) {
       setPendingCheckoutMode("buy_now");
-      showToast("Please login to place your order.");
+      showToast("Verify your email to continue to checkout.");
       setAccountTab("login");
       setAccountOpen(true);
       return;
@@ -1118,7 +1118,7 @@ function App() {
             // first instead of letting them fill a checkout they cannot use.
             if (!user || !userToken) {
               setPendingCheckoutMode("cart");
-              showToast("Please login to place your order.");
+              showToast("Verify your email to continue to checkout.");
               setCartOpen(false);
               setAccountTab("login");
               setAccountOpen(true);
