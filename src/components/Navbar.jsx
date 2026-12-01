@@ -476,7 +476,10 @@ export default function Navbar({
               }}
             >
               <FiUser />
-              <span className="h-label">Sign up / Sign in</span>
+              <span className="h-label">
+                <span className="h-label-long">Sign up / Sign in</span>
+                <span className="h-label-short">Sign in</span>
+              </span>
             </button>
           )}
 
