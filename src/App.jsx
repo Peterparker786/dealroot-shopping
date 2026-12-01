@@ -1105,6 +1105,8 @@ function App() {
           setCart={setCart}
           showToast={showToast}
           availableCoupons={availableCoupons}
+          products={products}
+          onAddProduct={addToCart}
             deliveryFee={cartDelivery}
             freeDeliveryThreshold={storeSettings.freeDeliveryThreshold}
           onCheckout={() => {
@@ -1112,6 +1114,7 @@ function App() {
               showToast("Your cart is empty");
               return;
             }
+            captureEvent("cart_checkout_clicked", { itemCount: cartCount, signedIn: Boolean(user && userToken), currency: "INR" });
             setBuyNowItems(null);
             // Orders need an account: wallets, My Orders and prepaid payment
             // all hang off the signed-in customer. Send guests to sign in
