@@ -8,6 +8,7 @@ function CartDrawer({
   setCart,
   showToast,
   onCheckout,
+  onPrefetchCheckout,
   availableCoupons = [],
   products = [],
   onAddProduct,
@@ -287,7 +288,12 @@ function CartDrawer({
                 </div>
               )}
 
-              <button className="primary-button checkout-button" onClick={checkout}>
+              <button
+                className="primary-button checkout-button"
+                onClick={checkout}
+                onPointerEnter={onPrefetchCheckout}
+                onTouchStart={onPrefetchCheckout}
+              >
                 Proceed to checkout
               </button>
 

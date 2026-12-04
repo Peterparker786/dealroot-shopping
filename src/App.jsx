@@ -127,13 +127,51 @@ const Terms = lazyWithRetry(() => import("./pages/Terms"));
 const ShippingPolicy = lazyWithRetry(() => import("./pages/ShippingPolicy"));
 const RefundPolicy = lazyWithRetry(() => import("./pages/RefundPolicy"));
 const ProductDetails = lazyWithRetry(() => import("./pages/ProductDetails"));
-const CheckoutModal = lazyWithRetry(() => import("./CheckoutModal"));
+// The checkout modal is the one chunk a shopper waits on mid-session, so it is
+// fetched ahead of the click (cart filled / button hovered) and the shared
+// promise keeps React.lazy from downloading it twice.
+let checkoutModalChunkPromise = null;
+
+function prefetchCheckoutModal() {
+  if (!checkoutModalChunkPromise) {
+    checkoutModalChunkPromise = importWithRetry(() =>
+      import("./CheckoutModal")
+    ).catch(() => {
+      checkoutModalChunkPromise = null;
+      return null;
+    });
+  }
+
+  return checkoutModalChunkPromise;
+}
+
+const CheckoutModal = lazy(async () => {
+  const mod = await prefetchCheckoutModal();
+
+  if (!mod) {
+    // The prefetch gave up; retry through the normal path so a failed warm-up
+    // cannot break the click itself.
+    return importWithRetry(() => import("./CheckoutModal"));
+  }
+
+  return mod;
+});
 const AdminPanel = lazyWithRetry(() => import("./AdminPanel"));
 const AccountModal = lazyWithRetry(() => import("./AccountModal"));
 
 function PageLoader() {
   return (
     <div className="page-loader" role="status" aria-label="Loading">
+      <span className="spinner" />
+    </div>
+  );
+}
+
+// Used while a modal chunk downloads: covers the viewport instead of sitting in
+// the page flow, so the layout underneath never shifts.
+function OverlayLoader({ label = "Loading" }) {
+  return (
+    <div className="page-loader-overlay" role="status" aria-label={label}>
       <span className="spinner" />
     </div>
   );
@@ -404,6 +442,18 @@ function App() {
       }
     }
   };
+
+  // Warm the checkout chunk as soon as the bag has something in it, so the
+  // first "Proceed to checkout" tap opens the modal instead of a spinner.
+  useEffect(() => {
+    if (!cart.length) return undefined;
+
+    const timer = window.setTimeout(() => {
+      prefetchCheckoutModal().catch(() => {});
+    }, 1000);
+
+    return () => window.clearTimeout(timer);
+  }, [cart.length]);
 
   useEffect(() => {
     if (checkoutOpen) {
@@ -1130,6 +1180,7 @@ function App() {
             setCartOpen(false);
             setCheckoutOpen(true);
           }}
+          onPrefetchCheckout={prefetchCheckoutModal}
         />
       </Suspense>
 
@@ -1144,7 +1195,7 @@ function App() {
       </Suspense>
 
       {checkoutMounted && (
-        <Suspense fallback={<PageLoader />}>
+        <Suspense fallback={<OverlayLoader label="Opening checkout" />}>
           <CheckoutModal
             isOpen={checkoutOpen}
             onClose={closeCheckout}
