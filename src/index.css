@@ -1575,9 +1575,19 @@ img { max-width: 100%; display: block; }
   color: #fff;
   font-weight: 700;
   font-size: 14px;
+  border: 0;
   border-radius: 12px;
+  cursor: pointer;
+  font-family: inherit;
   text-decoration: none;
   transition: background 0.2s var(--ease), transform 0.2s var(--ease);
+}
+
+.deal-day-buy:disabled {
+  background: #cbd5e1;
+  color: #475569;
+  cursor: not-allowed;
+  transform: none;
 }
 
 .deal-day-buy:hover {

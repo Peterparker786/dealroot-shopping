@@ -313,9 +313,14 @@ export default function Home({
                         <del>₹{product.originalPrice}</del>
                       )}
                     </div>
-                    <Link to={`/product/${product.id}`} className="deal-day-buy">
-                      Buy Now
-                    </Link>
+                    <button
+                      type="button"
+                      className="deal-day-buy"
+                      disabled={product.stock <= 0}
+                      onClick={() => addToCart(product)}
+                    >
+                      {product.stock <= 0 ? "Out of Stock" : "Add to Cart"}
+                    </button>
                   </div>
                 </div>
               );
