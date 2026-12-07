@@ -12,6 +12,27 @@ import { initAnalytics } from "./utils/analytics";
 // key is configured or the visitor has opted out).
 initAnalytics();
 
+// The customer session is an httpOnly cookie on the API origin, so every API
+// call has to opt in to sending credentials. Wrapping fetch once keeps that out
+// of the individual components.
+const apiBase = String(import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
+
+if (apiBase && !window.__dealrootFetchPatched) {
+  const nativeFetch = window.fetch.bind(window);
+
+  window.fetch = (input, init) => {
+    const url = typeof input === "string" ? input : input?.url || "";
+
+    if (url.startsWith(apiBase)) {
+      return nativeFetch(input, { credentials: "include", ...(init || {}) });
+    }
+
+    return nativeFetch(input, init);
+  };
+
+  window.__dealrootFetchPatched = true;
+}
+
 // Vite fires `vite:preloadError` when a dynamic import fails (e.g. when a new deploy
 // purges old hashed JS chunks while a user is browsing). Auto-reload once to fetch
 // the latest assets smoothly instead of crashing with a blank/error screen.

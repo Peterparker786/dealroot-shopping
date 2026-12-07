@@ -275,9 +275,9 @@ function App() {
   const [accountTab, setAccountTab] = useState("profile");
   const [checkoutMounted, setCheckoutMounted] = useState(false);
   const [accountMounted, setAccountMounted] = useState(false);
-  const [userToken, setUserToken] = useState(() =>
-    localStorage.getItem("dealroot_user_token") || ""
-  );
+  // The session token itself is never stored in page storage any more: the API
+  // keeps it in an httpOnly cookie, and this state only tracks "am I signed in".
+  const [userToken, setUserToken] = useState("");
   const [user, setUser] = useState(null);
   const [deliveryLocation, setDeliveryLocation] = useState(() => {
     try {
@@ -392,6 +392,9 @@ function App() {
     // attributed to the customer who just logged out.
     resetAnalytics();
 
+    // Clear the httpOnly session cookie on the API too, not just local state.
+    fetch(`${API_URL}/api/auth/logout`, { method: "POST" }).catch(() => {});
+
     localStorage.removeItem("dealroot_user_token");
     localStorage.removeItem("dealroot_user");
     localStorage.removeItem("dealroot_cart");
@@ -422,8 +425,9 @@ function App() {
   };
 
   const saveCustomerAuth = (token, nextUser) => {
-    localStorage.setItem("dealroot_user_token", token);
-    setUserToken(token);
+    // Drop the token older builds left behind, then mark the session in memory.
+    localStorage.removeItem("dealroot_user_token");
+    setUserToken(token || "cookie-session");
     setUser(nextUser);
 
     // Identify right after login/signup so checkout and order events belong to
@@ -484,34 +488,36 @@ function App() {
     if (accountOpen) setAccountMounted(true);
   }, [accountOpen]);
 
+  // Ask the API who is signed in (the httpOnly cookie rides along) instead of
+  // reading a token from localStorage. A missing session simply means guest.
   useEffect(() => {
-    if (!userToken) return;
+    let cancelled = false;
+
+    localStorage.removeItem("dealroot_user_token");
 
     const restoreCustomer = async () => {
       try {
-        const response = await fetch(`${API_URL}/api/auth/me`, {
-          headers: { Authorization: `Bearer ${userToken}` },
-        });
+        const response = await fetch(`${API_URL}/api/auth/me`);
+        if (!response.ok) return;
+
         const data = await response.json();
-        if (!response.ok) throw new Error();
+        if (cancelled || !data?.user) return;
+
         setUser(data.user);
+        setUserToken("cookie-session");
         // Re-link the restored session to its PostHog person.
         identifyUser(data.user);
       } catch {
-        localStorage.removeItem("dealroot_user_token");
-        localStorage.removeItem("dealroot_user");
-        localStorage.removeItem("dealroot_cart");
-        localStorage.removeItem("dealroot_checkout_details");
-        setUserToken("");
-        setUser(null);
-        setCart([]);
-        setCartOpen(false);
-        setCheckoutOpen(false);
+        // No session (or offline): stay signed out and keep the local cart.
       }
     };
 
     restoreCustomer();
-  }, [userToken]);
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Abandoned cart recovery: snapshot a logged-in user's cart so the backend
   // can email a reminder + discount coupon if they don't check out.
