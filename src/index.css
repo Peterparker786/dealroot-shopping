@@ -579,6 +579,7 @@ img { max-width: 100%; display: block; }
 .sub-nav-links::-webkit-scrollbar { display: none; }
 .sub-nav .shop-by-btn {
   display: flex; align-items: center; gap: 6px;
+  white-space: nowrap;
   padding: 8px 18px; border-radius: var(--r-full);
   background: var(--brand); color: #fff; font-size: 13px; font-weight: 600;
   transition: all var(--fast) var(--ease);
@@ -586,7 +587,7 @@ img { max-width: 100%; display: block; }
 .sub-nav .shop-by-btn:hover { background: var(--brand-dark); }
 .sub-nav .shop-by-btn.open { background: var(--brand-dark); }
 .sub-nav .shop-by-btn .rotate { transform: rotate(180deg); transition: transform 0.25s var(--ease); }
-.shop-by-wrap { position: relative; }
+.shop-by-wrap { position: relative; flex: 0 0 auto; }
 .category-menu {
   position: absolute; top: calc(100% + 8px); left: 0; z-index: 220;
   min-width: 240px; max-height: min(420px, 70vh); overflow-y: auto;
