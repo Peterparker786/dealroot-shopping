@@ -948,6 +948,10 @@ function App() {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          // Categories are admin-managed, so the API requires the admin token.
+          Authorization: `Bearer ${
+            sessionStorage.getItem("dealroot_admin_token") || ""
+          }`,
         },
         body: JSON.stringify({
           name: cleanName,
@@ -982,7 +986,14 @@ function App() {
     try {
       const response = await fetch(
         `${API_URL}/api/categories/${encodeURIComponent(name)}`,
-        { method: "DELETE" }
+        {
+          method: "DELETE",
+          headers: {
+            Authorization: `Bearer ${
+              sessionStorage.getItem("dealroot_admin_token") || ""
+            }`,
+          },
+        }
       );
 
       // Remove from local state regardless of API response so the UI
