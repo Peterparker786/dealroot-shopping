@@ -569,6 +569,7 @@ export default function Navbar({
             </div>
           )}
         </div>
+        <div className="sub-nav-links">
         <a
           href="#top"
           className="active"
@@ -616,6 +617,7 @@ export default function Navbar({
         >
           Offers <span className="hot-badge">Hot</span>
         </a>
+        </div>
       </nav>
     </>
   );

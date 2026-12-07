@@ -556,20 +556,27 @@ img { max-width: 100%; display: block; }
 /* ============================================================
    SUB-NAVIGATION
    ============================================================ */
+/* The chip row scrolls horizontally on narrow screens, but the scroll box
+   must NOT contain the "Shop by Category" dropdown: overflow/mask on an
+   ancestor clips it to a sliver. So the scroll + fade live on the inner
+   .sub-nav-links wrapper and the dropdown stays outside it. */
 .sub-nav {
-  display: flex; align-items: center; gap: 4px;
+  display: flex; align-items: center; gap: 10px;
   padding: 10px 24px;
   background: #fff; border-bottom: 1px solid #f0f0f0;
+  position: relative; z-index: 60;
+}
+.sub-nav-links {
+  display: flex; align-items: center; gap: 4px;
+  flex: 1 1 auto; min-width: 0;
   overflow-x: auto; white-space: nowrap;
   -webkit-overflow-scrolling: touch;
-  /* The last item (e.g. "New Arrivals") was getting hard-clipped at the
-     viewport edge on mobile with no hint that the row scrolls further —
-     it read as a layout bug. Fade the trailing edge instead so it reads
-     as an intentional scrollable chip row. */
+  /* Fade the trailing edge so the row reads as scrollable instead of
+     hard-clipped at the viewport edge. */
   mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 28px), transparent 100%);
   -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 28px), transparent 100%);
 }
-.sub-nav::-webkit-scrollbar { display: none; }
+.sub-nav-links::-webkit-scrollbar { display: none; }
 .sub-nav .shop-by-btn {
   display: flex; align-items: center; gap: 6px;
   padding: 8px 18px; border-radius: var(--r-full);
@@ -606,6 +613,7 @@ img { max-width: 100%; display: block; }
   .category-menu { position: fixed; top: auto; left: 12px; right: 12px; bottom: 70px; min-width: 0; max-height: 55vh; }
 }
 .sub-nav a {
+  flex: 0 0 auto;
   padding: 8px 14px; font-size: 13px; font-weight: 500; color: var(--text-secondary);
   border-radius: var(--r-full); transition: all var(--fast) var(--ease);
   text-decoration: none;
