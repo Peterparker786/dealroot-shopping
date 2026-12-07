@@ -1430,6 +1430,26 @@ border-radius:18px;
 }
 
 /* ===================== RETURNS & REFUNDS (customer) ===================== */
+/* ─── Live shipment status (Delhivery scans) ─── */
+.order-shipment-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 0;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: #f1fbf4;
+  border: 1px solid #d8f0e0;
+  color: #146b36;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.order-shipment-status small {
+  color: #5c8a6d;
+  font-weight: 500;
+}
+
 /* ─── Order Tracking Button ─── */
 .order-tracking-btn {
   display: inline-flex;

@@ -237,6 +237,45 @@ export default function TrackOrder({ apiUrl }) {
                     )}
                   </div>
 
+                  {order.shipment && (
+                    <div className="track-shipment">
+                      <div className="track-shipment-head">
+                        <span className="track-label">LIVE SHIPMENT STATUS</span>
+                        <b>{order.shipment.status || "In transit"}</b>
+                        {order.shipment.expectedDelivery && (
+                          <small>
+                            Expected delivery:{" "}
+                            {formatDate(order.shipment.expectedDelivery)}
+                          </small>
+                        )}
+                      </div>
+
+                      {Array.isArray(order.shipment.scans) &&
+                        order.shipment.scans.length > 0 && (
+                          <ol className="track-scans">
+                            {[...order.shipment.scans]
+                              .reverse()
+                              .map((scan, index) => (
+                                <li key={`${scan.at}-${index}`}>
+                                  <span className="track-dot" />
+                                  <span>
+                                    <b>{scan.text || "Shipment updated"}</b>
+                                    <small>
+                                      {[
+                                        scan.city,
+                                        scan.at ? formatDate(scan.at) : "",
+                                      ]
+                                        .filter(Boolean)
+                                        .join(" · ")}
+                                    </small>
+                                  </span>
+                                </li>
+                              ))}
+                          </ol>
+                        )}
+                    </div>
+                  )}
+
                   {Array.isArray(order.statusHistory) && order.statusHistory.length > 0 && (
                     <ol className="track-timeline">
                       {order.statusHistory.map((entry, index) => (

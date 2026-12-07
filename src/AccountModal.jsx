@@ -2831,6 +2831,26 @@ export default function AccountModal({
                               </div>
                             )}
 
+                          {order.shipment && (
+                            <div className="order-shipment-status">
+                              <FiTruck size={15} />
+                              <span>
+                                {order.shipment.status || "In transit"}
+                              </span>
+                              {order.shipment.expectedDelivery && (
+                                <small>
+                                  Expected{" "}
+                                  {new Date(
+                                    order.shipment.expectedDelivery
+                                  ).toLocaleDateString("en-IN", {
+                                    day: "numeric",
+                                    month: "short",
+                                  })}
+                                </small>
+                              )}
+                            </div>
+                          )}
+
                           {order.trackingLink && (
                             <a
                               className="order-tracking-btn"

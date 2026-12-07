@@ -309,6 +309,7 @@ function AdminPanel({
   const [uploadingImages, setUploadingImages] = useState(false);
   const [updatingOrderId, setUpdatingOrderId] = useState("");
   const [trackingInputs, setTrackingInputs] = useState({});
+  const [awbInputs, setAwbInputs] = useState({});
   const [returnModal, setReturnModal] = useState({
     isOpen: false,
     order: null,
@@ -1899,6 +1900,34 @@ function AdminPanel({
       );
       setTrackingInputs((prev) => ({ ...prev, [orderId]: "" }));
       showToast(data.message || "Tracking link saved");
+    } catch (error) {
+      showToast(error.message);
+    } finally {
+      setUpdatingOrderId("");
+    }
+  };
+
+  const saveAwb = async (orderId) => {
+    try {
+      setUpdatingOrderId(orderId);
+      const awb = awbInputs[orderId] || "";
+
+      const data = await request(
+        `${apiUrl}/api/orders/${orderId}/tracking`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ awb, courier: awb ? "delhivery" : "" }),
+        }
+      );
+
+      setOrders((prev) =>
+        prev.map((o) => (o._id === orderId ? data.order : o))
+      );
+      setAwbInputs((prev) => ({ ...prev, [orderId]: "" }));
+      showToast(data.message || "AWB saved");
     } catch (error) {
       showToast(error.message);
     } finally {
@@ -4227,6 +4256,37 @@ function AdminPanel({
                                         : "Cancel + restore stock"}
                                     </button>
                                   )}
+
+                                  {/* Delhivery AWB — pulls live scans onto the
+                                      customer's tracking page */}
+                                  <div className="tracking-input-row">
+                                    <input
+                                      type="text"
+                                      placeholder="Delhivery AWB number..."
+                                      value={
+                                        awbInputs[order._id] ?? order.awb ?? ""
+                                      }
+                                      onChange={(e) =>
+                                        setAwbInputs((prev) => ({
+                                          ...prev,
+                                          [order._id]: e.target.value,
+                                        }))
+                                      }
+                                      disabled={updatingOrderId === order._id}
+                                    />
+                                    <button
+                                      type="button"
+                                      className="save-tracking-btn"
+                                      disabled={updatingOrderId === order._id}
+                                      onClick={() => saveAwb(order._id)}
+                                    >
+                                      {updatingOrderId === order._id
+                                        ? "..."
+                                        : order.awb
+                                        ? "Update AWB"
+                                        : "Save AWB"}
+                                    </button>
+                                  </div>
 
                                   {/* Tracking link input */}
                                   <div className="tracking-input-row">
