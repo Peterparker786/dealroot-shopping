@@ -8,7 +8,7 @@ import { DEFAULT_REVIEW_COUNT } from "../utils/defaultReviews";
 export default function Home({
   fallbackImage,
   showAllProducts,
-  _activeCategory,
+  activeCategory,
   activeDeal,
   bestsellersOnly,
   newArrivalsOnly,
@@ -311,6 +311,8 @@ export default function Home({
               ? "The ₹99 Collection"
               : activeDeal === "199"
               ? "The ₹199 Collection"
+              : activeCategory && activeCategory !== "All"
+              ? activeCategory
               : "Our Favourites"}
           </h2>
           <a href="#products" onClick={(e) => { e.preventDefault(); showAllProducts(); }}>
