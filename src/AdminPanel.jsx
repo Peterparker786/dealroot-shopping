@@ -4257,12 +4257,13 @@ function AdminPanel({
                                     </button>
                                   )}
 
-                                  {/* Delhivery AWB — pulls live scans onto the
-                                      customer's tracking page */}
+                                  {/* Courier AWB — pulls live scans onto the
+                                      customer's tracking page (Delhivery or
+                                      via Ship24 fallback) */}
                                   <div className="tracking-input-row">
                                     <input
                                       type="text"
-                                      placeholder="Delhivery AWB number..."
+                                      placeholder="Courier AWB / waybill number..."
                                       value={
                                         awbInputs[order._id] ?? order.awb ?? ""
                                       }
