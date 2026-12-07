@@ -15,7 +15,6 @@ export default function Footer() {
           <h4>Shop</h4>
           <ul>
             <li><Link to="/">Home</Link></li>
-            <li><a href="/#categories">Categories</a></li>
             <li><a href="/#products">All Products</a></li>
             <li><a href="/#price-deals">Today's Deals</a></li>
           </ul>

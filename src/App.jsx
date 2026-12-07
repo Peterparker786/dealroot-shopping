@@ -1403,11 +1403,11 @@ function App() {
             <span className="mn-label">Home</span>
           </a>
           <a
-            href="#categories"
+            href="#products"
             className="mobile-nav-item"
             onClick={(event) => {
               event.preventDefault();
-              scrollToHomeSection("categories");
+              scrollToHomeSection("products");
             }}
           >
             <IconGrid />

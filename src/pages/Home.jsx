@@ -12,8 +12,6 @@ export default function Home({
   activeDeal,
   bestsellersOnly,
   newArrivalsOnly,
-  categories,
-  showCategory,
   showDeal,
   loadingProducts,
   productsError,
@@ -100,34 +98,6 @@ export default function Home({
   return (
     <main id="top">
       <Hero fallbackImage={fallbackImage} banners={banners} />
-
-      {/* Shop by Category */}
-      <section className="section" id="categories">
-        <div className="section-header">
-          <h2>Shop by Category</h2>
-          <a href="#categories" onClick={(e) => { e.preventDefault(); showAllProducts(); }}>View all <FiArrowRight size={14} style={{ display: 'inline' }} /></a>
-        </div>
-
-        <div className="categories-row">
-          <div className="cat-circle" onClick={showAllProducts}>
-            <div className="cat-avatar" style={{ background: 'var(--brand-bg)', color: 'var(--brand)', fontSize: 14, fontWeight: 700 }}>All</div>
-            <span className="cat-name">All</span>
-          </div>
-
-          {categories.map((category) => (
-            <div
-              className="cat-circle"
-              key={category.name}
-              onClick={() => showCategory(category.name)}
-            >
-              <div className="cat-avatar" style={{ background: category.color }}>
-                {category.emoji}
-              </div>
-              <span className="cat-name">{category.label || category.name}</span>
-            </div>
-          ))}
-        </div>
-      </section>
 
       {/* Flash Deals */}
       <section className="section" id="price-deals">
