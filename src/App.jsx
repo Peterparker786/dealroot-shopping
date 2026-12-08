@@ -685,50 +685,34 @@ function App() {
 }, []);
 
   // Load categories from the server so every browser/device sees the same
-  // list. Falls back to localStorage if the API is unreachable.
-  useEffect(() => {
-    const loadCategories = async () => {
-      try {
-        const response = await fetch(`${API_URL}/api/categories`);
-        const data = await response.json();
+  // list. The server is the source of truth: the local cache is overwritten
+  // (not merged) so stale local-only categories can never linger. Falls back
+  // to the cached/default list only when the API is unreachable.
+  const loadCategories = useCallback(async () => {
+    try {
+      const response = await fetch(`${API_URL}/api/categories`);
+      const data = await response.json();
 
-        if (response.ok && data.success && Array.isArray(data.categories)) {
-          const serverList = data.categories.map((category) => ({
-            name: category.name,
-            emoji: category.emoji,
-            color: category.color,
-          }));
+      if (response.ok && data.success && Array.isArray(data.categories)) {
+        const serverList = data.categories.map((category) => ({
+          name: category.name,
+          emoji: category.emoji,
+          color: category.color,
+        }));
 
-          if (serverList.length > 0) {
-            // Merge with any locally-added categories instead of replacing,
-            // so a slow response can never wipe out a just-added category.
-            setCategories((current) => {
-              const merged = [...serverList];
-
-              current.forEach((category) => {
-                const exists = merged.some(
-                  (item) =>
-                    item.name.toLowerCase() ===
-                    category.name.toLowerCase()
-                );
-
-                if (!exists) {
-                  merged.push(category);
-                }
-              });
-
-              saveStoredCategories(merged);
-              return merged;
-            });
-          }
+        if (serverList.length > 0) {
+          setCategories(serverList);
+          saveStoredCategories(serverList);
         }
-      } catch {
-        // keep the localStorage fallback
       }
-    };
-
-    loadCategories();
+    } catch {
+      // keep the localStorage fallback
+    }
   }, []);
+
+  useEffect(() => {
+    loadCategories();
+  }, [loadCategories]);
 
   const filteredProducts = useMemo(() => {
     let list;

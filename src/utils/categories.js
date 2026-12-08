@@ -1,13 +1,11 @@
 // Category list shared across the whole app.
-// Defaults are used until the admin adds/removes categories, which are
-// then persisted in localStorage so they survive page reloads.
+// The backend (/api/categories) is the source of truth; these defaults are
+// only rendered for the first paint (or when the API is unreachable) and must
+// mirror the live store list, otherwise stale categories flash in the UI.
 
 export const DEFAULT_CATEGORIES = [
-  { name: "Makeup", emoji: "💄", color: "#FFE4EC" },
-  { name: "Skincare", emoji: "✨", color: "#E4F3FF" },
   { name: "Haircare", label: "Hair Care", emoji: "🧴", color: "#FFF1D8" },
-  { name: "Fragrance", emoji: "🌸", color: "#EEE9FF" },
-  { name: "Bath & Body", emoji: "🫧", color: "#E2F8F0" },
+  { name: "Skincare", emoji: "✨", color: "#E4F3FF" },
 ];
 
 const STORAGE_KEY = "dealroot_categories";
