@@ -690,7 +690,11 @@ function App() {
   // to the cached/default list only when the API is unreachable.
   const loadCategories = useCallback(async () => {
     try {
-      const response = await fetch(`${API_URL}/api/categories`);
+      // no-store: a cached response would resurrect categories that were
+      // just deleted from the database.
+      const response = await fetch(`${API_URL}/api/categories`, {
+        cache: "no-store",
+      });
       const data = await response.json();
 
       if (response.ok && data.success && Array.isArray(data.categories)) {
