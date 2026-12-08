@@ -6,6 +6,10 @@
 export const DEFAULT_CATEGORIES = [
   { name: "Haircare", label: "Hair Care", emoji: "🧴", color: "#FFF1D8" },
   { name: "Skincare", emoji: "✨", color: "#E4F3FF" },
+  { name: "Makeup", emoji: "💄", color: "#FFE4EC" },
+  { name: "Fragrance", emoji: "🌸", color: "#EEE9FF" },
+  { name: "Bath & Body", emoji: "🫧", color: "#E2F8F0" },
+  { name: "Home and daily use", emoji: "🏠", color: "#F1F5F0" },
 ];
 
 const STORAGE_KEY = "dealroot_categories";
