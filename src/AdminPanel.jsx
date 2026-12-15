@@ -3926,7 +3926,6 @@ function AdminPanel({
                           setManualOrderForm((prev) => ({
                             ...prev,
                             paymentMethod: e.target.value,
-                            useWallet: e.target.value === "paid" ? false : prev.useWallet,
                           }))
                         }
                       >
@@ -3938,16 +3937,18 @@ function AdminPanel({
                     <label className="featured-check full-field">
                       <input
                         type="checkbox"
-                        disabled={
-                          manualOrderForm.paymentMethod === "paid" ||
-                          manualOrderSubtotal < 100
-                        }
+                        disabled={manualOrderSubtotal < 100}
                         checked={manualOrderForm.useWallet}
                         onChange={(e) =>
                           setManualOrderForm((prev) => ({ ...prev, useWallet: e.target.checked }))
                         }
                       />
-                      Use this customer's wallet balance to reduce the COD amount due
+                      Use this customer's wallet balance to reduce the amount due
+                      {manualOrderForm.paymentMethod === "paid" && (
+                        <small style={{ display: "block", color: "#999" }}>
+                          Wallet covers the product amount only. Delivery fee is not deducted.
+                        </small>
+                      )}
                       {manualOrderSubtotal > 0 && manualOrderSubtotal < 100 && (
                         <small style={{ display: "block", color: "#999" }}>
                           Only available on carts of ₹100+
