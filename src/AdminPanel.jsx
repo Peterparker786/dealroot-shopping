@@ -3909,6 +3909,7 @@ function AdminPanel({
                       Coupon code (optional)
                       <input
                         value={manualOrderForm.couponCode}
+                        disabled={manualOrderForm.useWallet}
                         onChange={(e) =>
                           setManualOrderForm((prev) => ({
                             ...prev,
@@ -3916,6 +3917,11 @@ function AdminPanel({
                           }))
                         }
                       />
+                      {manualOrderForm.useWallet && (
+                        <small style={{ display: "block", color: "#999" }}>
+                          Not available with wallet balance
+                        </small>
+                      )}
                     </label>
 
                     <label>
@@ -3940,7 +3946,11 @@ function AdminPanel({
                         disabled={manualOrderSubtotal < 100}
                         checked={manualOrderForm.useWallet}
                         onChange={(e) =>
-                          setManualOrderForm((prev) => ({ ...prev, useWallet: e.target.checked }))
+                          setManualOrderForm((prev) => ({
+                            ...prev,
+                            useWallet: e.target.checked,
+                            couponCode: e.target.checked ? "" : prev.couponCode,
+                          }))
                         }
                       />
                       Use this customer's wallet balance to reduce the amount due
@@ -4097,7 +4107,11 @@ function AdminPanel({
                                     Balance due: ₹{Number(order.codAmount) || 0}
                                   </small>
                                 )}
-                              {Number(order.discountAmount) > 0 && (
+                              {Number(order.discountAmount) > 0 &&
+                                !(
+                                  Number(order.walletUsed) > 0 &&
+                                  String(order.couponCode || "").trim()
+                                ) && (
                                 <small style={{ color: "#7c3aed", fontWeight: 600 }}>
                                   Code: {order.couponCode || "—"} · Cashback ₹
                                   {order.discountAmount}
@@ -4332,6 +4346,10 @@ function AdminPanel({
                                       the admin adds it here when they choose to. */}
                                   {Number(order.discountAmount) > 0 &&
                                     !order.cashbackCredited &&
+                                    !(
+                                      Number(order.walletUsed) > 0 &&
+                                      String(order.couponCode || "").trim()
+                                    ) &&
                                     !["cancelled", "returned", "not_delivered"].includes(
                                       order.orderStatus
                                     ) && (

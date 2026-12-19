@@ -463,6 +463,14 @@ const finalRemainingCod = Math.max(0, remainingCod);
     return;
   }
 
+  if (walletActive) {
+    setCouponMessage({
+      type: "error",
+      text: "Wallet balance is applied. Uncheck wallet balance to use a promo code.",
+    });
+    return;
+  }
+
   try {
     const response = await fetch(`${apiUrl}/api/coupons/apply`, {
       method: "POST",
@@ -1393,13 +1401,15 @@ const razorpayCheckout = new window.Razorpay({
             <button
               type="button"
               className="coupon-apply"
-              disabled={!eligible || isSubmitting}
+              disabled={!eligible || isSubmitting || walletActive}
               onClick={() => {
                 setCouponInput(coupon.code);
                 applyCoupon(coupon.code);
               }}
             >
-              {eligible
+              {walletActive
+                ? "Wallet Applied"
+                : eligible
                 ? "Apply"
                 : !meetsPaymentMode
                 ? onlyOnline
@@ -1422,6 +1432,7 @@ const razorpayCheckout = new window.Razorpay({
                   id="checkout-coupon-code"
                   type="text"
                   value={couponInput}
+                  placeholder={walletActive ? "Not available with wallet balance" : "Enter coupon code"}
                   onChange={(event) => {
                     setCouponInput(event.target.value.toUpperCase());
 
@@ -1433,9 +1444,8 @@ const razorpayCheckout = new window.Razorpay({
                       setAppliedCouponModes(["cod", "prepaid"]);
                     }
                   }}
-                  placeholder="Enter coupon code"
                   autoComplete="off"
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || walletActive}
                 />
 
                 {appliedCoupon ? (
@@ -1452,7 +1462,7 @@ const razorpayCheckout = new window.Razorpay({
                     type="button"
                     className="coupon-apply-button"
                     onClick={applyCoupon}
-                    disabled={isSubmitting}
+                    disabled={isSubmitting || walletActive}
                   >
                     Apply
                   </button>
@@ -1469,7 +1479,9 @@ const razorpayCheckout = new window.Razorpay({
               )}
 
               <small className="coupon-help">
-                Pay full order amount at checkout — cashback is credited to your DEALROOT Wallet after delivery and replaces the 5% auto-cashback.
+                {walletActive
+                  ? "Wallet balance is applied — promo codes cannot be used on this order."
+                  : "Pay full order amount at checkout — cashback is credited to your DEALROOT Wallet after delivery and replaces the 5% auto-cashback."}
               </small>
             </div>
 
@@ -1495,13 +1507,24 @@ const razorpayCheckout = new window.Razorpay({
                     <input
                       type="checkbox"
                       checked={useWallet}
-                      onChange={(e) => setUseWallet(e.target.checked)}
+                      onChange={(e) => {
+                        const checked = e.target.checked;
+                        setUseWallet(checked);
+                        if (checked && appliedCoupon) {
+                          removeCoupon();
+                          setCouponInput("");
+                          setCouponMessage({
+                            type: "error",
+                            text: "Promo code removed — wallet balance and promo code cannot be used together.",
+                          });
+                        }
+                      }}
                       disabled={isSubmitting}
                       style={{ marginRight: 8 }}
                     />
                     Use wallet balance (₹{walletBalance} available)
                     <small style={{ display: "block", color: "#6b7280", marginLeft: 20 }}>
-                      Applies to eligible products only. Prepaid — using it disables Cash on Delivery.
+                      Applies to eligible products only. Prepaid — using it disables Cash on Delivery and promo codes.
                     </small>
                   </span>
                 </label>
